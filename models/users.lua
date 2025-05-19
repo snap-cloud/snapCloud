@@ -24,6 +24,8 @@
 local Model = package.loaded.Model
 local util = require('lapis.util')
 local escape = util.escape
+-- A (lua) table of patterns for reserved usernames.
+local reserved_usernames = require("models.reserved_usernames")
 
 -- Generated schema dump: (do not edit)
 --
@@ -48,9 +50,6 @@ local escape = util.escape
 --   WHERE (users.deleted IS NULL);
 --
 
--- A (lua) table of patterns for reserved usernames.
-local reserved_usernames = require("models.reserved_usernames").reserved_usernames
-
 -- API path for actions on a user, with the username URL-encoded, e.g.
 --   user:api_path('set_role') -> '/users/some%2Fname/set_role'
 -- Deleted users live under /zombies. Use this instead of building paths from
@@ -66,8 +65,26 @@ local ActiveUsers = Model:extend('active_users', {
     api_path = api_path,
     type = 'user',
     constraints = {
-        -- TODO: add conatrains for usernames, etc.
-        -- username = function(self, value) end,
+        username = function(self, value)
+            local cleaned_username = util.trim(value:lower())
+            if cleaned_username == '' then
+                return 'The username cannot be empty.'
+            end
+            -- must be at least 4 characters
+            if #cleaned_username < 4 then
+                return 'The username must be at least 4 characters long.'
+            end
+            -- must be at most 200 characters
+            if #cleaned_username > 200 then
+                return 'The username must be at most 200 characters long.'
+            end
+            -- must not be in the reserved list
+            for pattern, _ in pairs(reserved_usernames) do
+                if cleaned_username:match(pattern) then
+                    return 'The username "' .. cleaned_username .. '" is reserved.'
+                end
+            end
+        end,
         email = function (self, value)
             if not value or value == '' then
                 return 'email must be present'
@@ -120,28 +137,6 @@ local ActiveUsers = Model:extend('active_users', {
                 )[1].count
             end
         },
-    },
-    constraints = {
-        username = function(self, value)
-            local cleaned_username = value:lower():strip()
-            if cleaned_username == '' then
-                return 'The username cannot be empty.'
-            end
-            -- must be at least 4 characters
-            if #cleaned_username < 4 then
-                return 'The username must be at least 4 characters long.'
-            end
-            -- must be at most 200 characters
-            if #cleaned_username > 200 then
-                return 'The username must be at most 200 characters long.'
-            end
-            -- must not be in the reserved list
-            for _, pattern in pairs(reserved_usernames) do
-                if cleaned_username:match(pattern) then
-                    return 'The username .. "' .. cleaned_username .. '" is reserved.'
-                end
-            end
-        end
     },
     follows = function (self, a_user)
         return package.loaded.Followers:find({
