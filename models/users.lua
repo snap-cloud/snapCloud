@@ -49,7 +49,7 @@ local escape = util.escape
 --
 
 -- A (lua) table of patterns for reserved usernames.
-local reserved_usernames = require("reserved_usernames").reserved_usernames
+local reserved_usernames = require("models.reserved_usernames").reserved_usernames
 
 -- API path for actions on a user, with the username URL-encoded, e.g.
 --   user:api_path('set_role') -> '/users/some%2Fname/set_role'
