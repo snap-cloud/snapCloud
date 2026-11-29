@@ -13,13 +13,18 @@ served from the locations defined in [`nginx.conf.d/snap-ide.conf`](../nginx.con
 | Path on disk            | Served at              | Tracks                                  |
 | ----------------------- | ---------------------- | --------------------------------------- |
 | `~/snapCloud/snap/`     | `/snap/`               | The latest tagged Snap! release         |
-| `~/snap-versions/dev/`  | `/versions/dev/`       | `origin/master` (development version)   |
-| `~/snap-versions/previous/` | `/versions/previous/` | A pinned older tag (see `bin/update-snap`) |
+| `~/snap-versions/dev/`  | `/versions/dev/`       | `origin/dev` (development version)      |
+| `~/snap-versions/previous/` | `/versions/previous/` | A symlink to a fixed copy of the previous major release (not a git checkout) |
 
 `bin/update-snap` is the entry point for refreshing all three: it
-`git fetch`es each checkout, switches to the right ref, and then runs
-`bin/compress` against the checkout to produce `.gz` siblings of every
-text asset.
+`git fetch`es the two git checkouts, switches each to the right ref, and
+then runs `bin/compress` against all three to produce `.gz` siblings of
+every text asset.
+
+The dev checkout sits on a local `dev` branch that `bin/update-snap`
+resets to `origin/dev`. To update it between releases, run
+`git pull origin dev` in that directory (it fast-forwards), or run
+`bin/update-snap`. Do not check out `master` there.
 
 `bin/deploy` does the equivalent for `~/snapCloud/static/` itself.
 
@@ -76,6 +81,8 @@ build nginx from source, pass `--with-http_gzip_static_module`.
 
 `bin/compress` is idempotent — it only re-gzips a file whose source is
 newer than the existing `.gz`. Re-running it costs ~nothing.
+It also removes any `.gz` whose source file is gone, so files deleted
+or renamed upstream stop being served.
 
 ## Git hooks for automatic compression
 
@@ -92,8 +99,7 @@ Run the following **once per checkout** on the server:
 ```bash
 for repo in \
     ~/snapCloud/snap \
-    ~/snap-versions/dev \
-    ~/snap-versions/previous; do
+    ~/snap-versions/dev; do
     hook="$repo/.git/hooks/post-merge"
     cat > "$hook" <<'EOF'
 #!/usr/bin/env bash

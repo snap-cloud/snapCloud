@@ -16,26 +16,26 @@ echo
 echo
 
 
+# /versions/dev follows the Snap! `dev` branch, not `master`. The local
+# `dev` branch is reset to origin/dev, so it always matches upstream
+# exactly, even when `dev` and `master` have diverged, and never goes
+# stale. A later `git pull origin dev` there fast-forwards as usual.
 pushd $base/snap-versions/dev;
 echo "Updating DEVELOPMENT Snap!"
 echo
 git fetch origin
-snap_release="origin/master"
+snap_release="origin/dev"
 echo "Checking out Snap! $snap_release"
-git checkout $snap_release
+git checkout -B dev $snap_release
 popd;
 "$compress" "$base/snap-versions/dev"
 echo
 echo
 
-snap_release="v6.0.0" # must be exactly a git tag.
-pushd $base/snap-versions/previous;
-echo "Updating Previous Snap!: $snap_release"
-echo
-git fetch origin
-echo "Checking out $snap_release"
-git checkout $snap_release
-popd;
-"$compress" "$base/snap-versions/previous"
+# /versions/previous is a symlink to a fixed copy of an older release
+# (snap-versions/vNN), which is not a git checkout. There is nothing to
+# fetch; running git there would act on the snapCloud repository instead.
+echo "Compressing Previous Snap!"
+"$compress" "$base/snap-versions/previous/"
 echo
 echo
