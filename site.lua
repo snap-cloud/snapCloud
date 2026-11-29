@@ -373,8 +373,12 @@ app:match('project', '/project', capture_errors(function (self)
     local remix =
         Remixes:select('WHERE remixed_project_id = ?', self.project.id)
     if remix[1] then
-        self.remixed_from =
+        local original =
             Projects:select('WHERE id = ?', remix[1].original_project_id)[1]
+        -- Don't name an original that has been made private since.
+        if original and original:is_visible_to(self.current_user) then
+            self.remixed_from = original
+        end
     end
 
     -- check whether the current user has already flagged this project

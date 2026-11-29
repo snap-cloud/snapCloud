@@ -759,10 +759,12 @@ ProjectController = {
                     tostring(self.params.projectname)
                 )
 
-            -- The original may have been deleted for good since it was
-            -- opened; then there is nothing to link to.
-            if original_id and db.select(
-                    '1 FROM projects WHERE id = ? LIMIT 1', original_id)[1] then
+            -- The original may have been deleted since it was opened; then
+            -- there is nothing to link to. remixID comes from the request,
+            -- so only link to a project this user is allowed to see.
+            local original =
+                original_id and Projects:find({ id = original_id })
+            if original and original:is_visible_to(self.current_user) then
                 Remixes:create({
                     original_project_id = original_id,
                     remixed_project_id = project.id,
