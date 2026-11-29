@@ -249,7 +249,13 @@ assert_can_set_role = function (self, role)
     end
 end
 
+-- True when somebody is logged in and the username request parameter names
+-- them. Logged out sessions never match anything, whatever the parameters.
+-- This only says who is asking: it is not proof that they own the resource
+-- the request is about. For that, load the record and ask it (see
+-- assert_can_edit_project).
 users_match = function (self)
+    if not self.current_user then return false end
     return (self.session.username == tostring(self.params.username))
 end
 
