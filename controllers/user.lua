@@ -80,12 +80,13 @@ UserController = {
         -- filter_role=reviewer, and only whitelisted fields are accepted.
         local filters = filter_clause(self.params, filterable_columns)
 
-        -- Only staff (and teachers, over their own learners) search emails.
+        -- Only those who can already see email addresses search by them:
+        -- moderators and above, and teachers over their own learners.
         local search_clause = ''
         if self.params.search_term then
             local pattern = '%' .. tostring(self.params.search_term) .. '%'
             if self.search_email or (self.current_user and
-                    self.current_user:has_min_role('reviewer')) then
+                    self.current_user:has_min_role('moderator')) then
                 search_clause = db.interpolate_query(
                     ' AND (username ILIKE ? OR email ILIKE ?)',
                     pattern, pattern)
