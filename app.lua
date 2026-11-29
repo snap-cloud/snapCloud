@@ -60,7 +60,7 @@ local config = package.loaded.config
 local utils = require('lib.util')
 -- Track exceptions, exposes raven and describe_error
 local exceptions = require('lib.exceptions')
-local domain_allowed = require('cors')
+local origin_allowed = require('cors')
 
 -- Snap!Cloud overrides
 -- Provides debug_print, string.from_sql_date
@@ -274,11 +274,12 @@ app:before_filter(function (self)
     self.req.source = (type(content_type) == 'string' and
         content_type:find('json')) and 'snap' or 'site'
 
-    -- Set Access Control header
-    local domain = utils.domain_name(self.req.headers.origin)
-    if self.req.headers.origin and domain_allowed[domain] then
-        self.res.headers['Access-Control-Allow-Origin'] =
-            self.req.headers.origin
+    -- Set Access Control header. The Origin header is compared as a whole
+    -- (scheme, host and port) with the list in cors.lua.
+    local origin = self.req.headers.origin
+    local origin_trusted = type(origin) == 'string' and origin_allowed[origin]
+    if origin_trusted then
+        self.res.headers['Access-Control-Allow-Origin'] = origin
         self.res.headers['Access-Control-Allow-Credentials'] = 'true'
         self.res.headers['Vary'] = 'Origin'
     end
@@ -299,10 +300,14 @@ app:before_filter(function (self)
     -- POST/PUT/DELETE; same-origin requests and non-browser clients that
     -- omit it are unaffected. An `Origin: null` (file://, sandboxed frames)
     -- is treated as untrusted, which matches the CORS handling above.
+    -- "Us" is this host over https, or exactly the scheme, host and port this
+    -- request arrived on (http://localhost:8080 in development).
     local method = ngx.req.get_method()
     if method ~= 'GET' and method ~= 'HEAD' then
-        local origin = self.req.headers.origin
-        if origin and not (domain_allowed[domain] or domain == ngx.var.host) then
+        local same_origin = origin == 'https://' .. ngx.var.host or
+            origin == ngx.var.scheme .. '://' ..
+                (ngx.var.http_host or ngx.var.host)
+        if origin and not (origin_trusted or same_origin) then
             ngx.log(ngx.WARN, 'Blocked cross-origin ' .. method ..
                 ' from ' .. tostring(origin) .. ' to ' .. self.req.cmd_url)
             self:write(errorResponse(self,

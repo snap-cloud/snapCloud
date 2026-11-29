@@ -1,7 +1,16 @@
 -- CORS module
 -- ===========
 --
--- A list of allowed domains that we support.
+-- The origins that may call the API from a browser, with the user's cookies.
+--
+-- Entries are host names. Each one allows exactly the origin https://<host>:
+-- no other scheme, no port, no subdomains. An entry that already has a scheme
+-- (the chrome-extension ones, or an http:// origin added on purpose) is
+-- matched exactly as written. This module returns the resulting set of full
+-- origins, to be looked up with the request's Origin header as is.
+--
+-- A plain http origin can be forged by anyone on the visitor's network, so
+-- think twice before adding one.
 --
 -- Written by Bernat Romagosa and Michael Ball
 --
@@ -24,12 +33,12 @@
 
 local domain_allowed = {}
 domain_allowed['snap.berkeley.edu'] = true
--- This domain serves an HTTP only Snap! IDE
-domain_allowed['extensions.snap.berkeley.edu'] = true
+-- This domain serves an HTTP only Snap! IDE (see nginx.conf.d/extensions.conf),
+-- so it is the one origin allowed over plain http.
+domain_allowed['http://extensions.snap.berkeley.edu'] = true
 
 -- Aliases for App Server Domains
 -- By Default CORS is not needed on the same domain.
--- However, we want to allow access on http hosted versions of Snap!.
 domain_allowed['snap-cloud.cs10.org'] = true
 -- App Server Staging Domains
 domain_allowed['snap-staging.cs10.org'] = true
@@ -108,4 +117,13 @@ domain_allowed['jmoenig.github.io'] = true
 domain_allowed['mball.co'] = true
 domain_allowed['snap.mball.co'] = true
 
-return domain_allowed
+local origin_allowed = {}
+for entry in pairs(domain_allowed) do
+    if entry:find('://', 1, true) then
+        origin_allowed[entry] = true
+    else
+        origin_allowed['https://' .. entry] = true
+    end
+end
+
+return origin_allowed
