@@ -124,7 +124,10 @@ CollectionController = {
     end),
     projects = capture_errors(function (self)
         self.params.page_number = tonumber(self.params.page_number) or 1
-        local paginator = self.collection:get_projects()
+        -- self.current_user is nil for logged-out visitors, who then only
+        -- get shared and published projects.
+        local paginator =
+            self.collection:projects_visible_to(self.current_user)
         paginator.per_page = self.items_per_page
         local items = {}
         if self.cached then

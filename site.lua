@@ -300,6 +300,7 @@ app:get('/carousel', capture_errors(cached(function (self)
     self.ignore_page_count = true
     self.items = CollectionController.projects({
         params = self.params,
+        current_user = self.current_user,
         items_per_page = 50,
         collection = self.collection
     })
