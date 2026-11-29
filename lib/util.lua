@@ -45,14 +45,6 @@ local function canonical_url(path)
     return (base:gsub('/+$', '')) .. path
 end
 
--- Remove the protocol and port from a URL
-local function domain_name(url)
-  if not url then
-      return
-  end
-  return url:gsub('https*://', ''):gsub(':%d+$', '')
-end
-
 local function escape_html(text)
   if text == nil then return end
 
@@ -153,7 +145,6 @@ end
 return {
   capitalize = capitalize,
   canonical_url = canonical_url,
-  domain_name = domain_name,
   escape_html = escape_html,
   text_to_html = text_to_html,
   js_string = js_string,
