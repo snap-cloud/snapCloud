@@ -32,10 +32,5 @@ popd;
 echo
 echo
 
-# /versions/previous is a symlink to a fixed copy of an older release
-# (snap-versions/vNN), which is not a git checkout. There is nothing to
-# fetch; running git there would act on the snapCloud repository instead.
-echo "Compressing Previous Snap!"
-"$compress" "$base/snap-versions/previous/"
-echo
-echo
+# /versions/previous is updated by hand, once per major release.
+# See "Updating /versions/previous" in docs/DEPLOYMENT.md.

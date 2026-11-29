@@ -14,12 +14,13 @@ served from the locations defined in [`nginx.conf.d/snap-ide.conf`](../nginx.con
 | ----------------------- | ---------------------- | --------------------------------------- |
 | `~/snapCloud/snap/`     | `/snap/`               | The latest tagged Snap! release         |
 | `~/snap-versions/dev/`  | `/versions/dev/`       | `origin/dev` (development version)      |
-| `~/snap-versions/previous/` | `/versions/previous/` | A symlink to a fixed copy of the previous major release (not a git checkout) |
+| `~/snap-versions/previous/` | `/versions/previous/` | A symlink to `vXX/`, a fixed copy of the previous major version. Updated by hand (see below) |
+| `~/snap-versions/vNN/`  | `/versions/vNN/`       | Fixed copies of older major versions. The current major is a symlink to `../snap` |
 
-`bin/update-snap` is the entry point for refreshing all three: it
-`git fetch`es the two git checkouts, switches each to the right ref, and
-then runs `bin/compress` against all three to produce `.gz` siblings of
-every text asset.
+`bin/update-snap` refreshes the first two: it `git fetch`es each
+checkout, switches to the right ref, and then runs `bin/compress`
+against the checkout to produce `.gz` siblings of every text asset.
+It does not touch `previous` or the `vNN` directories.
 
 The dev checkout sits on a local `dev` branch that `bin/update-snap`
 resets to `origin/dev`. To update it between releases, run
@@ -27,6 +28,48 @@ resets to `origin/dev`. To update it between releases, run
 `bin/update-snap`. Do not check out `master` there.
 
 `bin/deploy` does the equivalent for `~/snapCloud/static/` itself.
+
+### Updating `/versions/previous`
+
+`/versions/previous` must be updated by hand after each new major
+version of Snap!, so that it serves the latest patch of the previous
+major version. This happens about once a year, so there is no script.
+
+Below, `XX` is the major version that just became "previous" and `YY`
+is the new one (for example `XX=12`, `YY=13`). Until now `vXX` was a
+symlink to `../snap`.
+
+1. Replace the `vXX` symlink with a clean copy of the last `XX` patch,
+   taken from the GitHub release zip (not a git checkout):
+
+   ```bash
+   cd ~/snapCloud/snap-versions
+   curl -L -o vXX.zip https://github.com/jmoenig/Snap/archive/refs/tags/vXX.Y.Z.zip
+   unzip -q vXX.zip            # creates Snap-XX.Y.Z/
+   rm vXX                      # the old symlink to ../snap
+   mv Snap-XX.Y.Z vXX && rm vXX.zip
+   ~/snapCloud/bin/compress vXX
+   ```
+
+2. Point the `previous` symlink at it:
+
+   ```bash
+   ln -sfn vXX/ previous
+   ```
+
+3. Create a `vYY` symlink to the current release checkout:
+
+   ```bash
+   ln -s ../snap vYY
+   ```
+
+4. Update the version number on the versions page
+   ([`views/static/versions.etlua`](../views/static/versions.etlua)):
+   the "current version" sentence and the upper bound of the list, then
+   deploy.
+
+Check `https://snap.berkeley.edu/versions/previous/`,
+`/versions/vXX/` and `/versions/vYY/` afterwards.
 
 ## gzip configuration
 
@@ -75,7 +118,7 @@ build nginx from source, pass `--with-http_gzip_static_module`.
 
 | Trigger             | Compresses                                       |
 | ------------------- | ------------------------------------------------ |
-| `bin/update-snap`   | each of the three Snap! checkouts                |
+| `bin/update-snap`   | `~/snapCloud/snap/` and `~/snap-versions/dev/`   |
 | `bin/deploy`        | `~/snapCloud/static/`                            |
 | git hook (see next) | the checkout the hook is installed in           |
 
