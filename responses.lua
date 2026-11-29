@@ -49,7 +49,7 @@ end
 -- Plain text. Without an explicit content type Lapis sends text/html, and
 -- these bodies can hold user-supplied data (a project's thumbnail), which a
 -- browser must never render as a page.
-rawResponse = function (contents)
+local rawResponse = function (contents)
     return {
         layout = false,
         status = 200,
@@ -110,3 +110,9 @@ html_message_page = function (self, title, contents, status)
     self.contents = contents
     return { render = 'message', status = status or 200 }
 end
+
+-- Functions above that are assigned without `local` are still globals. New
+-- code should take what it needs from this table instead.
+return {
+    rawResponse = rawResponse,
+}

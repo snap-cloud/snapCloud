@@ -84,7 +84,7 @@ package.loaded.capture_errors = function(fn)
 end
 
 require 'models'
-require 'responses'
+local rawResponse = require('responses').rawResponse
 local maintenance = require('maintenance')
 package.loaded.maintenance = maintenance
 
