@@ -281,6 +281,7 @@ UserController = {
 
         -- TODO: Ideally we should do these two within a transaction...
         -- TODO: provide a better error message if setting a unique email fails?
+        local old_email = user.email
         local update_success, update_message = user:update({ email = self.params.email })
         if not update_success then
             return errorResponse(self,
@@ -302,6 +303,19 @@ UserController = {
         -- Email is the recovery channel — if it changed under an attacker,
         -- every existing session for this account must die.
         rotate_token_and_sync_session(self, user)
+
+        -- Tell the previous address, so that the account's owner hears about
+        -- a change they did not make. The change is already saved, so a mail
+        -- failure must not turn this into an error response.
+        if old_email and old_email ~= '' and
+                old_email:lower() ~= tostring(user.email):lower() then
+            pcall(
+                send_mail,
+                old_email,
+                mail_subjects.email_changed .. user.username,
+                mail_bodies.email_changed
+            )
+        end
 
         return jsonResponse({
             title = 'Email changed',
