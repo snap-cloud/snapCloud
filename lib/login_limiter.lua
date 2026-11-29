@@ -97,12 +97,11 @@ function limiter.attempt(username, address)
     if not shared then return nil end
     local address_wait =
         count(shared, address_key(address), limiter.MAX_PER_ADDRESS)
-    local username_wait =
-        count(shared, username_key(username), limiter.MAX_PER_USERNAME)
-    if address_wait or username_wait then
-        return math.max(address_wait or 0, username_wait or 0)
-    end
-    return nil
+    -- An address over its limit is refused without touching a username
+    -- counter. Otherwise it could fill the dict with counters for made-up
+    -- usernames and push out the counter of an account under attack.
+    if address_wait then return address_wait end
+    return count(shared, username_key(username), limiter.MAX_PER_USERNAME)
 end
 
 -- Call once the password matched: the attempt was not a failure, and the
