@@ -149,6 +149,34 @@ local ActiveUsers = Model:extend('active_users', {
         return package.loaded.Users.roles[self.role] >=
             package.loaded.Users.roles[expected_role]
     end,
+    -- May this user act on target's account: change the email or username it
+    -- is known by, and whatever else amounts to controlling the account?
+    -- Answers true or false and never raises, whatever target is.
+    --   * Admins may manage every account, other admins and their own included
+    --     (they can already become and set the role of any user).
+    --   * Moderators may manage their own account and accounts whose role
+    --     ranks strictly below moderator. Not other moderators, not admins.
+    --   * Teachers may manage the learner accounts they created, for as long
+    --     as the learner's role ranks strictly below the teacher's.
+    --   * Nobody else may manage anyone through this rule. What every user
+    --     can do to their own account (with their password) is not decided
+    --     here.
+    -- Controllers should not call this directly to protect an action; use the
+    -- assert_can_manage_user guard in validation.lua.
+    can_manage = function (self, target)
+        local roles = package.loaded.Users.roles
+        if type(target) ~= 'table' or not target.id then return false end
+        local own_rank, target_rank = roles[self.role], roles[target.role]
+        if not own_rank then return false end
+        if self.role == 'admin' then return true end
+        if own_rank >= roles.moderator and target.id == self.id then
+            return true
+        end
+        if not target_rank or own_rank <= target_rank then return false end
+        if own_rank >= roles.moderator then return true end
+        return (self.is_teacher and self.id ~= nil
+            and target.creator_id == self.id) or false
+    end,
     has_one_of_roles = function (self, roles)
         for _, role in pairs(roles) do
             if self.role == role then
