@@ -71,7 +71,9 @@ end
 
 UserController = {
     run_query = function (self, query)
-        if not self.params.page_number then self.params.page_number = 1 end
+        -- page_number is printed into the paginator's <script>, so it must be
+        -- a number, never the raw request string.
+        self.params.page_number = tonumber(self.params.page_number) or 1
         if not self.table then self.table = Users end
 
         -- Apply filters from params. They look like filter_verified=true or

@@ -1,4 +1,4 @@
-<nav aria-label="<%- title %> carousel pages">
+<nav aria-label="<%= title %> carousel pages">
   <ul class="pagination pagination-sm justify-content-end">
     <li class="page-item">
         <button class="page-link" type="button" data-bs-target="#<%=id%>" data-bs-slide-to="0">
