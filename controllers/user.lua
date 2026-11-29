@@ -62,6 +62,7 @@ local admin_sortable_columns = {
 local filterable_columns = { verified = true, is_teacher = true, role = true }
 -- Local Snap!Cloud functions
 local utils = require('lib.util')
+local login_limiter = require('lib.login_limiter')
 local escape_html = utils.escape_html
 
 -- Rotate the target user's remember_token (kicking every other session
@@ -174,6 +175,15 @@ UserController = {
     end),
     login = capture_errors(function (self)
         rate_limit(self)
+        -- Failed logins are counted on the server, per username and per
+        -- address, for unknown usernames too. Over the limit, the password
+        -- is not even checked.
+        local address = ngx.var.remote_addr
+        local wait = login_limiter.attempt(self.params.username, address)
+        if wait then
+            self.res.headers['Retry-After'] = tostring(wait)
+            yield_error(err.too_many_logins)
+        end
         -- Do not reveal whether the user exists or not
         assert_queried_user_exists(self, err.wrong_password)
         local password = self.params.password
@@ -182,6 +192,7 @@ UserController = {
                 password,
                 self.queried_user.password,
                 self.queried_user.salt) then
+            login_limiter.succeeded(self.params.username, address)
             -- JIT-upgrade: transparently migrate legacy/wrapped hashes to
             -- native bcrypt on successful login.
             upgrade_password_to_bcrypt(self.queried_user, password)
@@ -261,6 +272,7 @@ UserController = {
         else
             -- Admins can log in as other people
             assert_admin(self, err.wrong_password)
+            login_limiter.succeeded(self.params.username, address)
             self.session.username = self.queried_user.username
             self.session.remember_token =
                 self.queried_user:ensure_remember_token()

@@ -128,6 +128,10 @@ err = {
         status = 405 },
     too_fast =
         { msg = 'Too many requests. Slow down.', status = 429 },
+    too_many_logins = {
+        msg = 'Too many failed login attempts.\nPlease wait a few ' ..
+            'minutes and try again, or reset your password.',
+        status = 429 },
     too_soon =
         { msg = 'Please wait a few seconds and try again.', status = 429 },
     session_reused =
