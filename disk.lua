@@ -226,12 +226,10 @@ function disk:generate_thumbnail (id)
         report_thumbnail_failure(id, 'no <thumbnail> in project.xml')
         return
     end
-    -- Check the size before trimming, and trim with a pattern that stays
-    -- linear on long runs of whitespace: this text comes from the user.
-    thumbnail = tostring(thumbnail)
-    if #thumbnail <= disk.MAX_THUMBNAIL_BYTES + 1024 then
-        thumbnail = thumbnail:match('^%s*(.*%S)') or ''
-    end
+    -- A data URL has no whitespace, so take the first run without any. This
+    -- text comes from the user: an anchored trim pattern backtracks and
+    -- takes quadratic time on a long run of whitespace.
+    thumbnail = tostring(thumbnail):match('%S+') or ''
     if not self:save_thumbnail(id, thumbnail) then
         report_thumbnail_failure(id, 'invalid <thumbnail> in project.xml')
         return
