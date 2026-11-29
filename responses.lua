@@ -46,11 +46,15 @@ okResponse = function (message)
     return jsonResponse({ message = message })
 end
 
+-- Plain text. Without an explicit content type Lapis sends text/html, and
+-- these bodies can hold user-supplied data (a project's thumbnail), which a
+-- browser must never render as a page.
 rawResponse = function (contents)
     return {
         layout = false,
         status = 200,
         readyState = 4,
+        content_type = 'text/plain',
         contents
     }
 end
