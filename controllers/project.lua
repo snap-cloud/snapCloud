@@ -42,6 +42,7 @@ local validation = package.loaded.validation
 
 local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
+local assert_can_edit_project = validation.assert_can_edit_project
 local order_by_clause = validation.order_by_clause
 local search = require('lib.search')
 
@@ -524,9 +525,11 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        if not users_match(self) then
-            assert_min_role(self, 'moderator')
-        end
+        -- Only the owner of the project being marked (or a moderator) may
+        -- link it to an original. Who that is comes from the project
+        -- record, not from the request.
+        local project = assert_can_edit_project(
+            self, Projects:find({ id = self.params.id }))
 
         local original_project =
             Projects:find(
@@ -538,13 +541,14 @@ ProjectController = {
             -- same remix twice is a no-op rather than an error.
             db.insert('remixes', {
                 original_project_id = original_project.id,
-                remixed_project_id = self.params.id,
-                created = self.params.created
+                remixed_project_id = project.id,
+                -- A remix dates from when the remixing project was created.
+                created = project.created
             }, { on_conflict = 'do_nothing' })
             -- The remix may itself have been remixed before it was linked
             -- to its original, so flag its whole subtree, not just itself.
             if original_project.likely_class_work then
-                Projects:set_class_work_tree(self.params.id, true)
+                Projects:set_class_work_tree(project.id, true)
             end
         end
 
