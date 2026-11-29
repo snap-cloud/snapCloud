@@ -197,11 +197,10 @@ function disk.is_valid_thumbnail (thumbnail)
     return thumbnail_types[image_type] == true
 end
 
--- Stores the thumbnail if it is valid. Otherwise removes any stored one, so
--- a stale image isn't shown for the new version, and returns false.
+-- Stores the thumbnail if it is valid. Invalid data is dropped: nothing is
+-- written, any thumbnail already stored stays, and this returns false.
 function disk:save_thumbnail (id, thumbnail)
     if not disk.is_valid_thumbnail(thumbnail) then
-        os.remove(self:directory_for_id(id) .. '/thumbnail')
         return false
     end
     self:save(id, 'thumbnail', thumbnail)
