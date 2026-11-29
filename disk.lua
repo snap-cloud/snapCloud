@@ -181,6 +181,33 @@ function disk:retrieve_thumbnail (id)
     return self:retrieve(id, 'thumbnail')
 end
 
+-- Thumbnails come from the client (in the save request, or inside
+-- project.xml) and are later printed into <img src> and served by the API.
+-- Only a base64 image data URL of a sane size counts as one.
+disk.MAX_THUMBNAIL_BYTES = 512 * 1024
+local thumbnail_types = { png = true, jpeg = true, gif = true, webp = true }
+
+function disk.is_valid_thumbnail (thumbnail)
+    if type(thumbnail) ~= 'string' or
+            #thumbnail > disk.MAX_THUMBNAIL_BYTES then
+        return false
+    end
+    local image_type =
+        thumbnail:match('^data:image/(%a+);base64,[A-Za-z0-9+/]+=?=?$')
+    return thumbnail_types[image_type] == true
+end
+
+-- Stores the thumbnail if it is valid. Otherwise removes any stored one, so
+-- a stale image isn't shown for the new version, and returns false.
+function disk:save_thumbnail (id, thumbnail)
+    if not disk.is_valid_thumbnail(thumbnail) then
+        os.remove(self:directory_for_id(id) .. '/thumbnail')
+        return false
+    end
+    self:save(id, 'thumbnail', thumbnail)
+    return true
+end
+
 function disk:generate_thumbnail (id)
     local project_file = io.open(self:directory_for_id(id) .. '/project.xml')
     if not project_file then return end
@@ -200,8 +227,12 @@ function disk:generate_thumbnail (id)
         report_thumbnail_failure(id, 'no <thumbnail> in project.xml')
         return
     end
+    thumbnail = tostring(thumbnail):match('^%s*(.-)%s*$')
+    if not self:save_thumbnail(id, thumbnail) then
+        report_thumbnail_failure(id, 'invalid <thumbnail> in project.xml')
+        return
+    end
 
-    self:save(id, 'thumbnail', thumbnail)
     return thumbnail
 end
 
