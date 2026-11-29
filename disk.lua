@@ -227,7 +227,12 @@ function disk:generate_thumbnail (id)
         report_thumbnail_failure(id, 'no <thumbnail> in project.xml')
         return
     end
-    thumbnail = tostring(thumbnail):match('^%s*(.-)%s*$')
+    -- Check the size before trimming, and trim with a pattern that stays
+    -- linear on long runs of whitespace: this text comes from the user.
+    thumbnail = tostring(thumbnail)
+    if #thumbnail <= disk.MAX_THUMBNAIL_BYTES + 1024 then
+        thumbnail = thumbnail:match('^%s*(.*%S)') or ''
+    end
     if not self:save_thumbnail(id, thumbnail) then
         report_thumbnail_failure(id, 'invalid <thumbnail> in project.xml')
         return
