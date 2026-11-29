@@ -503,6 +503,8 @@ end
 
 assert_can_add_project_to_collection = function (self, project, collection)
     assert_current_user_logged_in(self)
+    if not collection then yield_error(err.nonexistent_collection) end
+    if not project then yield_error(err.nonexistent_project) end
     -- Admins can add any project to any collection.
     if self.current_user:isadmin() then return end
 
@@ -518,9 +520,10 @@ assert_can_add_project_to_collection = function (self, project, collection)
 
     -- Users can add their own projects and published projects to collections
     -- they can edit
-    if can_edit_collection(self, collection) then
-        return project.username == self.current_user.username or
-            project.ispublished
+    if can_edit_collection(self, collection) and
+            (project.username == self.current_user.username or
+                project.ispublished) then
+        return
     end
 
     yield_error(err.nonexistent_project)
