@@ -198,6 +198,14 @@ local ActiveProjects = Model:extend('active_projects', {
         }
         return urls[purpose]
     end,
+    -- Whether that user may change this project: its owner, or a moderator
+    -- and above. Always answers true or false, and never raises: false when
+    -- nobody is logged in (nil user).
+    is_editable_by = function (self, user)
+        if not user then return false end
+        return user.username == self.username
+            or user:has_min_role('moderator')
+    end,
     bookmarked_by = function (self, bookmarker)
       return package.loaded.Bookmarks:find({
         bookmarker_id = bookmarker.id,

@@ -330,6 +330,30 @@ assert_can_delete = function (self, item)
     end
 end
 
+-- Permission checks on a record
+-- Load the record first, then ask the record whether the current user may
+-- act on it. Don't decide from request parameters (like users_match does):
+-- they only say what the client claims.
+-- Naming convention:
+-- * assert_* raises (yield_error) on failure. It returns nothing or the
+--   resource it looked up, never a boolean.
+-- * can_* / is_* return true or false and never raise, not even when nobody
+--   is logged in (then they answer false). They live on the model when they
+--   only need the record and a user, like project:is_editable_by(user).
+
+-- The current user must own the project, or be a moderator or above.
+-- project is the already loaded record, or nil when it wasn't found.
+local assert_can_edit_project = function (self, project)
+    assert_current_user_logged_in(self)
+    if not project then
+        yield_error(err.nonexistent_project)
+    end
+    if not project:is_editable_by(self.current_user) then
+        yield_error(err.auth)
+    end
+    return project
+end
+
 assert_project_exists = function (self, project)
     local proj = self.project or project
     if not proj then
@@ -675,6 +699,7 @@ end
 return {
     assert_exists = assert_exists,
     assert_current_user_logged_in = assert_current_user_logged_in,
+    assert_can_edit_project = assert_can_edit_project,
     is_likely_course_work = is_likely_course_work,
     validate_token = validate_token,
     order_by_clause = order_by_clause,
