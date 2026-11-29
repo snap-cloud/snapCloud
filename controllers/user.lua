@@ -78,7 +78,12 @@ UserController = {
 
         -- Apply filters from params. They look like filter_verified=true or
         -- filter_role=reviewer, and only whitelisted fields are accepted.
-        local filters = filter_clause(self.params, filterable_columns)
+        -- Only /user_admin sets apply_filters; every other listing built on
+        -- this query, including the public /users page, ignores them.
+        local filters = ''
+        if self.apply_filters then
+            filters = filter_clause(self.params, filterable_columns)
+        end
 
         -- Only staff (and teachers, over their own learners) search emails.
         local search_clause = ''
