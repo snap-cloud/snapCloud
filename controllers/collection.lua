@@ -35,6 +35,7 @@ local capture_errors = package.loaded.capture_errors
 local validations = require('validation')
 local escape_html = require('lib.util').escape_html
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
+local assert_project_is_visible = validations.assert_project_is_visible
 local order_by_clause = validations.order_by_clause
 
 -- Columns that requests may sort collections by. Anything else is rejected, as
@@ -250,7 +251,12 @@ CollectionController = {
             assert_min_role(self, 'moderator')
         end
 
-        collection:update({ thumbnail_id = self.params.project_id })
+        -- The thumbnail is a project's stage image: only take it from a
+        -- project that exists and that this user is allowed to see.
+        local project = assert_project_is_visible(
+            self, Projects:find({ id = self.params.project_id }))
+
+        collection:update({ thumbnail_id = project.id })
         collection.thumbnail =
             package.loaded.disk:retrieve_thumbnail(collection.thumbnail_id)
         return okResponse()
