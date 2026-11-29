@@ -345,6 +345,17 @@ assert_can_view_project = function (self, project)
     end
 end
 
+-- Looks at the project record itself (Projects.is_visible_to) instead of
+-- comparing the session with a request parameter, so it also works on routes
+-- that take a project id. Returns the project. A missing project and a
+-- private one give the same error, so ids can't be probed.
+local assert_project_is_visible = function (self, project)
+    if not project or not project:is_visible_to(self.current_user) then
+        yield_error(err.nonexistent_project)
+    end
+    return project
+end
+
 -- Tokens
 
 check_token = function (self, token, purpose, on_success)
@@ -669,6 +680,7 @@ end
 return {
     assert_exists = assert_exists,
     assert_current_user_logged_in = assert_current_user_logged_in,
+    assert_project_is_visible = assert_project_is_visible,
     is_likely_course_work = is_likely_course_work,
     validate_token = validate_token,
     order_by_clause = order_by_clause,

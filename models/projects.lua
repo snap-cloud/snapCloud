@@ -198,6 +198,27 @@ local ActiveProjects = Model:extend('active_projects', {
         }
         return urls[purpose]
     end,
+    -- The one visibility rule for a project: shared (ispublic) and published
+    -- projects can be seen by anyone, a private project only by its owner
+    -- and by admins. A nil user is a logged-out visitor. Never raises.
+    is_visible_to = function (self, user)
+        if self.ispublic or self.ispublished then return true end
+        if not user then return false end
+        return user.username == self.username or user:isadmin()
+    end,
+    -- The same rule as an SQL condition, for listings that must only return
+    -- what the given user may see. Call it on the class:
+    -- 'WHERE ' .. Projects:visible_to_clause(user)
+    visible_to_clause = function (_self, user)
+        local public =
+            'active_projects.ispublic OR active_projects.ispublished'
+        if not user then return '(' .. public .. ')' end
+        if user:isadmin() then return 'TRUE' end
+        return db.interpolate_query(
+            '(' .. public .. ' OR active_projects.username = ?)',
+            user.username
+        )
+    end,
     bookmarked_by = function (self, bookmarker)
       return package.loaded.Bookmarks:find({
         bookmarker_id = bookmarker.id,
