@@ -90,44 +90,15 @@ package.loaded.maintenance = maintenance
 
 -- Resolve the user this request belongs to, based on the session cookie.
 --
--- Priority:
---   1. session.remember_token: the source of truth. Look up by token; if
---      it doesn't match a user the cookie is stale (token rotated by a
---      password change, "log out all sessions", etc.) and we treat the
---      request as logged-out.
---   2. JIT-migrate legacy cookies. A cookie minted before remember_token
---      existed will only carry session.username. We accept it ONLY if the
---      user's record has no remember_token yet — i.e. nobody has logged
---      in for this account since the column was added. We then issue a
---      token and pin it to the cookie.
---   3. If the user record DOES already have a remember_token, refuse the
---      tokenless cookie. Accepting it would defeat the whole point of
---      server-side invalidation: the legitimate owner has logged in
---      somewhere and rotated the token; the bare-username cookie is
---      either ours-but-stale or stolen, and either way it must lose.
+-- session.remember_token is the only thing that identifies the user. If it
+-- doesn't match a user the cookie is stale (the token was rotated by a
+-- password change, "log out all sessions", etc.) and the request is treated
+-- as logged-out. session.username is a copy that establish_session rewrites
+-- on every request; a cookie that carries only a username logs nobody in.
 local function resolve_current_user(self)
-    local Users = package.loaded.Users
     local remember_token = self.session.remember_token
-
-    if remember_token and remember_token ~= '' then
-        return Users:find({ remember_token = remember_token })
-    end
-
-    local username = self.session.username
-    if not username or username == '' then return nil end
-
-    local user = Users:find({ username = username })
-    if not user then return nil end
-
-    if user.remember_token and user.remember_token ~= '' then
-        return nil
-    end
-
-    -- Read-only maintenance: keep the user logged in, but don't write a token.
-    if maintenance.mode then return user end
-
-    self.session.remember_token = user:rotate_remember_token()
-    return user
+    if not remember_token or remember_token == '' then return nil end
+    return package.loaded.Users:find({ remember_token = remember_token })
 end
 
 -- Track a "session" (a 4-hour window of activity) for the user. Called
