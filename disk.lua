@@ -155,14 +155,16 @@ function disk:directory_for_id (id)
     return config.store_path .. '/' .. math.floor(id / 1000) .. '/' .. id
 end
 
+-- Writes a project file. Returns true when the contents were written, and
+-- false when the file could not be opened or the write or close failed.
 function disk:save (id, filename, contents)
     local dir = self:directory_for_id(id)
     mkdir_p(dir)
     local file = io.open(dir .. '/' .. filename, 'w+')
-    if (file) then
-        file:write(contents)
-        file:close()
-    end
+    if not file then return false end
+    local written = file:write(contents)
+    local closed = file:close()
+    return written ~= nil and closed ~= nil
 end
 
 function disk:retrieve (id, filename, delta)
@@ -179,6 +181,32 @@ end
 
 function disk:retrieve_thumbnail (id)
     return self:retrieve(id, 'thumbnail')
+end
+
+-- Thumbnails come from the client (in the save request, or inside
+-- project.xml) and are later printed into <img src> and served by the API.
+-- Only a base64 image data URL of a sane size counts as one.
+disk.MAX_THUMBNAIL_BYTES = 512 * 1024
+local thumbnail_types = { png = true, jpeg = true, gif = true, webp = true }
+
+function disk.is_valid_thumbnail (thumbnail)
+    if type(thumbnail) ~= 'string' or
+            #thumbnail > disk.MAX_THUMBNAIL_BYTES then
+        return false
+    end
+    local image_type =
+        thumbnail:match('^data:image/(%a+);base64,[A-Za-z0-9+/]+=?=?$')
+    return thumbnail_types[image_type] == true
+end
+
+-- Stores the thumbnail if it is valid, and returns whether it was written.
+-- Invalid data is dropped: nothing is written, any thumbnail already stored
+-- stays, and this returns false.
+function disk:save_thumbnail (id, thumbnail)
+    if not disk.is_valid_thumbnail(thumbnail) then
+        return false
+    end
+    return self:save(id, 'thumbnail', thumbnail)
 end
 
 function disk:generate_thumbnail (id)
@@ -200,8 +228,20 @@ function disk:generate_thumbnail (id)
         report_thumbnail_failure(id, 'no <thumbnail> in project.xml')
         return
     end
+    -- A data URL has no whitespace, so take the first run without any. This
+    -- text comes from the user: an anchored trim pattern backtracks and
+    -- takes quadratic time on a long run of whitespace.
+    thumbnail = tostring(thumbnail):match('%S+') or ''
+    if not disk.is_valid_thumbnail(thumbnail) then
+        report_thumbnail_failure(id, 'invalid <thumbnail> in project.xml')
+        return
+    end
+    -- A valid thumbnail is still returned when it can't be stored; the next
+    -- request will try again.
+    if not self:save_thumbnail(id, thumbnail) then
+        report_thumbnail_failure(id, 'could not write the thumbnail file')
+    end
 
-    self:save(id, 'thumbnail', thumbnail)
     return thumbnail
 end
 
