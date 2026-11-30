@@ -232,9 +232,14 @@ function disk:generate_thumbnail (id)
     -- text comes from the user: an anchored trim pattern backtracks and
     -- takes quadratic time on a long run of whitespace.
     thumbnail = tostring(thumbnail):match('%S+') or ''
-    if not self:save_thumbnail(id, thumbnail) then
+    if not disk.is_valid_thumbnail(thumbnail) then
         report_thumbnail_failure(id, 'invalid <thumbnail> in project.xml')
         return
+    end
+    -- A valid thumbnail is still returned when it can't be stored; the next
+    -- request will try again.
+    if not self:save_thumbnail(id, thumbnail) then
+        report_thumbnail_failure(id, 'could not write the thumbnail file')
     end
 
     return thumbnail
