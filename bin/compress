@@ -18,6 +18,9 @@
 # The script is idempotent: an existing .gz is only rewritten if the source
 # is newer (or if --force is passed).
 #
+# A FOO.gz whose FOO no longer exists (deleted or renamed upstream) is
+# removed: `gzip_static` would otherwise keep serving it to gzip clients.
+#
 # HTML files (and sw.js) are intentionally NOT pre-compressed: the nginx
 # Snap! locations use `sub_filter <head>` to inject the cloud-domain meta
 # tag at runtime, and `gzip_static` would serve the .gz before sub_filter
@@ -31,7 +34,7 @@ for arg in "$@"; do
     case "$arg" in
         -f|--force) force=1 ;;
         -h|--help)
-            sed -n '2,22p' "$0"
+            sed -n '2,27p' "$0"
             exit 0
             ;;
         *) targets+=("$arg") ;;
@@ -40,7 +43,7 @@ done
 
 if [[ ${#targets[@]} -eq 0 ]]; then
     echo "compress: no target directory given" >&2
-    sed -n '2,22p' "$0" >&2
+    sed -n '2,27p' "$0" >&2
     exit 2
 fi
 
@@ -50,12 +53,16 @@ fi
 extensions=(js mjs css xml svg json map txt md ts wasm)
 
 # Build a find expression: -iname '*.js' -o -iname '*.css' ...
+# gz_expr is the same list for the .gz siblings: -iname '*.js.gz' -o ...
 find_expr=()
+gz_expr=()
 for ext in "${extensions[@]}"; do
     if [[ ${#find_expr[@]} -gt 0 ]]; then
         find_expr+=( -o )
+        gz_expr+=( -o )
     fi
     find_expr+=( -iname "*.${ext}" )
+    gz_expr+=( -iname "*.${ext}.gz" )
 done
 
 compress_dir() {
@@ -96,8 +103,20 @@ compress_dir() {
             "$index" "$total" "$file" "$orig_size" "$gz_size" "$pct"
     done
 
-    printf 'compress: %d compressed, %d unchanged, %d bytes saved (%s)\n' \
-        "$compressed" "$skipped" "$saved_bytes" "$target"
+    # Remove .gz files left behind by sources that no longer exist. Only
+    # names this script could have written (FOO.<ext>.gz) are considered,
+    # so a standalone archive such as backup.tar.gz is never touched.
+    local removed=0
+    while IFS= read -r -d '' gz; do
+        if [[ ! -e "${gz%.gz}" ]]; then
+            rm -f -- "$gz"
+            removed=$((removed + 1))
+        fi
+    done < <(find "$target" -name .git -prune -o \
+                  \( "${gz_expr[@]}" \) -type f -print0)
+
+    printf 'compress: %d compressed, %d unchanged, %d stale .gz removed, %d bytes saved (%s)\n' \
+        "$compressed" "$skipped" "$removed" "$saved_bytes" "$target"
 }
 
 for target in "${targets[@]}"; do

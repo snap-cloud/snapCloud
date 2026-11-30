@@ -13,15 +13,63 @@ served from the locations defined in [`nginx.conf.d/snap-ide.conf`](../nginx.con
 | Path on disk            | Served at              | Tracks                                  |
 | ----------------------- | ---------------------- | --------------------------------------- |
 | `~/snapCloud/snap/`     | `/snap/`               | The latest tagged Snap! release         |
-| `~/snap-versions/dev/`  | `/versions/dev/`       | `origin/master` (development version)   |
-| `~/snap-versions/previous/` | `/versions/previous/` | A pinned older tag (see `bin/update-snap`) |
+| `~/snap-versions/dev/`  | `/versions/dev/`       | `origin/dev` (development version)      |
+| `~/snap-versions/previous/` | `/versions/previous/` | A symlink to `vXX/`, a fixed copy of the previous major version. Updated by hand (see below) |
+| `~/snap-versions/vNN/`  | `/versions/vNN/`       | Fixed copies of older major versions. The current major is a symlink to `../snap` |
 
-`bin/update-snap` is the entry point for refreshing all three: it
-`git fetch`es each checkout, switches to the right ref, and then runs
-`bin/compress` against the checkout to produce `.gz` siblings of every
-text asset.
+`bin/update-snap` refreshes the first two: it `git fetch`es each
+checkout, switches to the right ref, and then runs `bin/compress`
+against the checkout to produce `.gz` siblings of every text asset.
+It does not touch `previous` or the `vNN` directories.
+
+The dev checkout sits on a local `dev` branch that `bin/update-snap`
+resets to `origin/dev`. To update it between releases, run
+`git pull origin dev` in that directory (it fast-forwards), or run
+`bin/update-snap`. Do not check out `master` there.
 
 `bin/deploy` does the equivalent for `~/snapCloud/static/` itself.
+
+### Updating `/versions/previous`
+
+`/versions/previous` must be updated by hand after each new major
+version of Snap!, so that it serves the latest patch of the previous
+major version. This happens about once a year, so there is no script.
+
+Below, `XX` is the major version that just became "previous" and `YY`
+is the new one (for example `XX=12`, `YY=13`). Until now `vXX` was a
+symlink to `../snap`.
+
+1. Replace the `vXX` symlink with a clean copy of the last `XX` patch,
+   taken from the GitHub release zip (not a git checkout):
+
+   ```bash
+   cd ~/snapCloud/snap-versions
+   curl -L -o vXX.zip https://github.com/jmoenig/Snap/archive/refs/tags/vXX.Y.Z.zip
+   unzip -q vXX.zip            # creates Snap-XX.Y.Z/
+   rm vXX                      # the old symlink to ../snap
+   mv Snap-XX.Y.Z vXX && rm vXX.zip
+   ~/snapCloud/bin/compress vXX
+   ```
+
+2. Point the `previous` symlink at it:
+
+   ```bash
+   ln -sfn vXX/ previous
+   ```
+
+3. Create a `vYY` symlink to the current release checkout:
+
+   ```bash
+   ln -s ../snap vYY
+   ```
+
+4. Update the version number on the versions page
+   ([`views/static/versions.etlua`](../views/static/versions.etlua)):
+   the "current version" sentence and the upper bound of the list, then
+   deploy.
+
+Check `https://snap.berkeley.edu/versions/previous/`,
+`/versions/vXX/` and `/versions/vYY/` afterwards.
 
 ## gzip configuration
 
@@ -70,12 +118,14 @@ build nginx from source, pass `--with-http_gzip_static_module`.
 
 | Trigger             | Compresses                                       |
 | ------------------- | ------------------------------------------------ |
-| `bin/update-snap`   | each of the three Snap! checkouts                |
+| `bin/update-snap`   | `~/snapCloud/snap/` and `~/snap-versions/dev/`   |
 | `bin/deploy`        | `~/snapCloud/static/`                            |
 | git hook (see next) | the checkout the hook is installed in           |
 
 `bin/compress` is idempotent — it only re-gzips a file whose source is
 newer than the existing `.gz`. Re-running it costs ~nothing.
+It also removes any `.gz` whose source file is gone, so files deleted
+or renamed upstream stop being served.
 
 ## Git hooks for automatic compression
 
@@ -92,8 +142,7 @@ Run the following **once per checkout** on the server:
 ```bash
 for repo in \
     ~/snapCloud/snap \
-    ~/snap-versions/dev \
-    ~/snap-versions/previous; do
+    ~/snap-versions/dev; do
     hook="$repo/.git/hooks/post-merge"
     cat > "$hook" <<'EOF'
 #!/usr/bin/env bash
@@ -285,3 +334,56 @@ restarts the app. The app reads the mode once, at start (see `maintenance.lua`).
   shows the same message instead of a 500. Site pages show a banner.
 - **Down**: every app request gets a 503. Static files (including the editor at `/snap/`) still load.
 - `off` unlocks the database before restarting, so the app never runs writable against a locked DB.
+
+## Updating OpenResty
+
+OpenResty comes from its apt repository (added by `bin/prereqs.sh`), so it is
+not pinned in this repo. To update a server, staging first:
+
+```bash
+sudo bin/update-openresty
+```
+
+It upgrades `openresty` and its bundled libraries (`openresty-openssl3`,
+`-pcre2`, `-zlib`; the package only requires minimum versions of these, so
+apt would otherwise leave them old), tests the last compiled
+`nginx.conf.compiled` with the new binary (`openresty -t`), and restarts
+`snapcloud_daemon`. A restart is needed: a reload keeps the old binary and
+libraries loaded. It also restarts when nothing is left to upgrade but nginx
+still has a replaced binary or library loaded. If the config test fails it stops before restarting, so the old
+version keeps serving; fix the config and run the script again, and it picks
+up at the test. Afterwards, check the version:
+
+```bash
+curl -sI https://snap.berkeley.edu/ | grep -i ^server   # server: openresty/1.31.9.1
+```
+
+### HTTP/2 (NGINX2Shell)
+
+HTTP/2 is switched on in `nginx.conf` (`http2 on;`, the only `http2` setting).
+It needs OpenResty 1.31.9.1 or later: older versions have the "NGINX2Shell"
+bugs, CVE-2026-123007 and CVE-2026-123633, fixed in nginx 1.31.9 / 1.30.7. If
+a server can't be upgraded, set `http2 off;` and deploy. Don't add `http2` to
+a `listen` line or a server block: it turns HTTP/2 on for every host on port
+443, whatever `nginx.conf` says. To check:
+
+```bash
+curl -s -o /dev/null -w '%{http_version}\n' --http2 https://snap.berkeley.edu/   # 2 when on, 1.1 when off
+```
+
+### New release alerts
+
+[`.github/workflows/openresty-version.yml`](../.github/workflows/openresty-version.yml)
+runs every Monday. It compares the `Server: openresty/…` header from
+production and staging with the newest stable tag of
+[openresty/openresty](https://github.com/openresty/openresty/tags), and opens
+an issue "Update OpenResty to x.y.z.w" with links to the release notes if a
+server is behind. Run it from the Actions tab to check now. It fails if the
+header stops including a version (e.g. `server_tokens off`).
+
+Watching **Releases** on the openresty/openresty GitHub repo does not work:
+OpenResty pushes tags but often doesn't publish GitHub Releases. For a
+personal alert, subscribe to the tags feed
+(`https://github.com/openresty/openresty/tags.atom`) in a feed reader, or to
+the announcements on [openresty.org](https://openresty.org/en/) /
+the [forum](https://forum.openresty.us/).

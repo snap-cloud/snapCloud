@@ -459,6 +459,7 @@ app:get('/user_admin', capture_errors(function (self)
     if self.current_user then
         assert_min_role(self, 'moderator')
         self.params.order = 'created DESC'
+        self.apply_filters = true
         self.items = UserController.fetch(self)
         return { render = 'admin/user_admin' }
     else
