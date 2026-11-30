@@ -44,6 +44,7 @@ local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
 local order_by_clause = validation.order_by_clause
 local search = require('lib.search')
+local rawResponse = require('responses').rawResponse
 
 -- Columns that requests may sort projects by. Anything else is rejected, as
 -- these names end up spliced straight into SQL.
@@ -769,11 +770,12 @@ ProjectController = {
         end
 
         disk:save(project.id, 'project.xml', body.xml)
-        disk:save(project.id, 'thumbnail', body.thumbnail)
+        -- A thumbnail that isn't an image data URL is not stored, and the
+        -- save still succeeds: the project is what must not be lost.
+        disk:save_thumbnail(project.id, body.thumbnail)
         disk:save(project.id, 'media.xml', body.media)
 
         if not (disk:retrieve(project.id, 'project.xml')
-            and disk:retrieve(project.id, 'thumbnail')
             and disk:retrieve(project.id, 'media.xml')) then
             yield_error('Could not save project ' ..
                 tostring(self.params.projectname))
