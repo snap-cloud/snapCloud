@@ -155,14 +155,16 @@ function disk:directory_for_id (id)
     return config.store_path .. '/' .. math.floor(id / 1000) .. '/' .. id
 end
 
+-- Writes a project file. Returns true when the contents were written, and
+-- false when the file could not be opened or the write or close failed.
 function disk:save (id, filename, contents)
     local dir = self:directory_for_id(id)
     mkdir_p(dir)
     local file = io.open(dir .. '/' .. filename, 'w+')
-    if (file) then
-        file:write(contents)
-        file:close()
-    end
+    if not file then return false end
+    local written = file:write(contents)
+    local closed = file:close()
+    return written ~= nil and closed ~= nil
 end
 
 function disk:retrieve (id, filename, delta)
@@ -197,14 +199,14 @@ function disk.is_valid_thumbnail (thumbnail)
     return thumbnail_types[image_type] == true
 end
 
--- Stores the thumbnail if it is valid. Invalid data is dropped: nothing is
--- written, any thumbnail already stored stays, and this returns false.
+-- Stores the thumbnail if it is valid, and returns whether it was written.
+-- Invalid data is dropped: nothing is written, any thumbnail already stored
+-- stays, and this returns false.
 function disk:save_thumbnail (id, thumbnail)
     if not disk.is_valid_thumbnail(thumbnail) then
         return false
     end
-    self:save(id, 'thumbnail', thumbnail)
-    return true
+    return self:save(id, 'thumbnail', thumbnail)
 end
 
 function disk:generate_thumbnail (id)
