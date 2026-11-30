@@ -95,10 +95,6 @@ package.loaded.maintenance = maintenance
 -- password change, "log out all sessions", etc.) and the request is treated
 -- as logged-out. session.username is a copy that establish_session rewrites
 -- on every request; a cookie that carries only a username logs nobody in.
---
--- Until December 2026 a cookie that carried only session.username, minted
--- before remember_token existed (May 2026), was accepted and given a token.
--- Those cookies expired after 35 days.
 local function resolve_current_user(self)
     local remember_token = self.session.remember_token
     if not remember_token or remember_token == '' then return nil end
