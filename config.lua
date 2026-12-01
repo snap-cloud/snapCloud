@@ -95,6 +95,9 @@ config({'development', 'test'}, {
     -- cache on. Use `CODE_CACHE=on` to test pooling locally.
     code_cache = os.getenv('CODE_CACHE') or 'off',
     log_directive = 'stderr debug',
+    -- Never serve pre-compressed .gz siblings of static files: nothing
+    -- regenerates them locally, so they go stale as soon as a file is edited.
+    gzip_static = 'off',
     secret = os.getenv('SESSION_SECRET_BASE') or 'this is a secret',
 
     session_name = 'snapsession_development',
@@ -120,6 +123,8 @@ config({'production', 'staging'}, {
 
     secret = os.getenv('SESSION_SECRET_BASE'),
     code_cache = 'on',
+    -- Serve the .gz siblings that bin/deploy makes with bin/compress.
+    gzip_static = 'on',
 
     log_directive = 'logs/error.log warn',
 })
