@@ -78,13 +78,18 @@ Gzip is configured **once**, at the `http { }` level in
 
 ```nginx
 gzip on;              # on-the-fly compression for dynamic responses
-gzip_static on;       # serve a precompressed .gz sibling when present
+gzip_static ${{GZIP_STATIC}}; # serve a precompressed .gz sibling when present
 gzip_min_length 1000; # don't bother for tiny responses
 gzip_proxied any;
 gzip_vary on;
 gzip_comp_level 6;
 gzip_types *;
 ```
+
+`gzip_static` is `on` in staging and production and `off` in development
+and test (`gzip_static` in [`config.lua`](../config.lua)): nothing
+regenerates the `.gz` files locally, so a stale one would be served in
+place of a file you just edited.
 
 Because these directives live at the http level, every server / location
 inherits them — including:
