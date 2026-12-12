@@ -373,50 +373,18 @@ curl -s -o /dev/null -w '%{http_version}\n' --http2 https://snap.berkeley.edu/  
 
 ### TLS settings
 
-The TLS settings for every host are in `nginx.conf.d/ssl-shared.conf`. The
-cryptography itself comes from the OpenSSL that OpenResty bundles
-(`openresty-openssl3`), so `bin/update-openresty` is also how TLS gets
-security fixes and new algorithms.
+The TLS settings are in `nginx.conf.d/ssl-shared.conf`, based on Mozilla's
+["intermediate" configuration](https://ssl-config.mozilla.org/#server=nginx&config=intermediate).
+OpenSSL comes with OpenResty, so `bin/update-openresty` updates it too.
 
-**Post-quantum.** `ssl_ecdh_curve` lists the key exchange groups, in order of
-preference:
-
-| Group | What it is |
-| --- | --- |
-| `X25519MLKEM768` | Post-quantum hybrid: X25519 + ML-KEM-768 (FIPS 203). TLS 1.3 only. Chrome, Firefox, Safari and Edge send it by default. |
-| `X25519`, `prime256v1`, `secp384r1` | Classical elliptic curves, for clients without ML-KEM and for TLS 1.2. |
-
-A client that supports the hybrid gets it; everyone else connects as before.
-This protects recorded traffic from being decrypted later by a quantum
-computer ("harvest now, decrypt later"). It needs OpenSSL 3.5 or later on the
-server: with an older library nginx fails to start
-(`SSL_CTX_set1_curves_list("X25519MLKEM768:…") failed`). Production and
-staging run OpenSSL 3.5; `bin/update-openresty` tests the config before it
-restarts, so it would catch this.
-
-What is *not* post-quantum:
-
-- **Certificates.** Ours are RSA from Let's Encrypt. No public CA issues
-  post-quantum (ML-DSA) certificates yet, and browsers don't accept them, so
-  there is nothing to switch to. A quantum computer could impersonate the
-  site at that future time, but can't decrypt today's traffic.
-- **TLS 1.2 connections**, and the `DHE-*` ciphers and `certs/dhparam.cert`,
-  which only TLS 1.2 clients without elliptic curves use.
-
-To see what a server negotiates, use
-[SSL Labs](https://www.ssllabs.com/ssltest/analyze.html?d=snap.berkeley.edu),
-or in Chrome, DevTools > Privacy and security shows the key exchange of the
-current connection. From a shell with OpenSSL 3.5+ (on the servers,
-`/usr/local/openresty/openssl3/bin/openssl`):
+`ssl_ecdh_curve` puts `X25519MLKEM768`, the post-quantum key exchange, first.
+It needs OpenSSL 3.5+ (nginx won't start otherwise). Certificates and TLS 1.2
+connections are not post-quantum. To check a server, with OpenSSL 3.5+:
 
 ```bash
 openssl s_client -connect snap.berkeley.edu:443 </dev/null 2>/dev/null | grep 'Negotiated TLS1.3 group'
 # Negotiated TLS1.3 group: X25519MLKEM768
 ```
-
-When changing `ssl-shared.conf`, start from Mozilla's
-[SSL Configuration Generator](https://ssl-config.mozilla.org/#server=nginx&config=intermediate)
-("intermediate"), and deploy to staging first.
 
 ### New release alerts
 
