@@ -371,6 +371,21 @@ a `listen` line or a server block: it turns HTTP/2 on for every host on port
 curl -s -o /dev/null -w '%{http_version}\n' --http2 https://snap.berkeley.edu/   # 2 when on, 1.1 when off
 ```
 
+### TLS settings
+
+The TLS settings are in `nginx.conf.d/ssl-shared.conf`, based on Mozilla's
+["intermediate" configuration](https://ssl-config.mozilla.org/#server=nginx&config=intermediate).
+OpenSSL comes with OpenResty, so `bin/update-openresty` updates it too.
+
+`ssl_ecdh_curve` puts `X25519MLKEM768`, the post-quantum key exchange, first.
+It needs OpenSSL 3.5+ (nginx won't start otherwise). Certificates and TLS 1.2
+connections are not post-quantum. To check a server, with OpenSSL 3.5+:
+
+```bash
+openssl s_client -connect snap.berkeley.edu:443 </dev/null 2>/dev/null | grep 'Negotiated TLS1.3 group'
+# Negotiated TLS1.3 group: X25519MLKEM768
+```
+
 ### New release alerts
 
 [`.github/workflows/openresty-version.yml`](../.github/workflows/openresty-version.yml)
