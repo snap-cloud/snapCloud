@@ -55,6 +55,26 @@
 <script type="text/javascript" src="/static/js/sha512.js"></script>
 <script>
   enableEnterSubmit();
+
+  // Where to go after logging in. Pages that require a session (e.g. the
+  // Discourse SSO endpoint) send users here with ?redirect_to=<local path>.
+  // The target is resolved against this site and only used if it stays on
+  // this site, so redirect_to can't send people to another domain.
+  function postLoginRedirect(fallback) {
+    let target = new URLSearchParams(location.search).get('redirect_to');
+    if (!target) { return fallback; }
+
+    let url;
+    try {
+      url = new URL(target, location.origin);
+    } catch (e) {
+      return fallback;
+    }
+
+    let isSameSite = url.origin === location.origin;
+    return isSameSite ? url.pathname + url.search + url.hash : fallback;
+  }
+
   function handleLoginSubmit(event) {
     if (event && event.preventDefault) {
       event.preventDefault();
@@ -70,10 +90,10 @@
           alert(
             serverMessageHtml(response.message, response.html),
             { title: escapeHtml(localizer.localize(response.title)) },
-            () => { location.href = response.redirect }
+            () => { location.href = postLoginRedirect(response.redirect) }
           );
         } else {
-          location.href = '/';
+          location.href = postLoginRedirect('/');
         }
       }, // onSuccess
       response => {
