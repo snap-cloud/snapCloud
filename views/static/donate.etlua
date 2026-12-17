@@ -18,6 +18,11 @@
         padding-top: 20px;
         border-top: 1px solid #ddd;
     }
+    /* The link blue is too close to this gray text to tell apart by color
+       (about 1:1), so links here are always underlined (WCAG 1.4.1). */
+    .fine-print a {
+        text-decoration: underline;
+    }
     .checkout-button {
         background-color: var(--berkeley-blue);
         color: var(--california-gold);
