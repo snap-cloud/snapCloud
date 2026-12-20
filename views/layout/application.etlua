@@ -12,7 +12,7 @@
         <%= maintenance_message %>
       </div>
     <% end %>
-    <main class="container-lg container-fluid mx-8 py-2">
+    <main id="main-content" tabindex="-1" class="container-lg container-fluid mx-8 py-2">
       <% content_for('inner') %>
     </main>
     <% render('views.layout.footer') %>
