@@ -182,12 +182,21 @@ function runProject (event) {
     refreshStopButton(ide);
 };
 
+// The control icons sit inside buttons. Keep each button's accessible name
+// in step with what its icon currently shows.
+function setControlLabel (icon, label) {
+    var button = icon.closest('button');
+    if (button) { button.setAttribute('aria-label', label); }
+};
+
 function refreshFlagButton (ide) {
     var button = document.querySelector('.start-button');
     if (ide.stage.isFastTracked) {
         button.classList.replace('fa-flag', 'fa-bolt');
+        setControlLabel(button, 'start project (turbo mode is on)');
     } else {
         button.classList.replace('fa-bolt', 'fa-flag');
+        setControlLabel(button, 'start project');
     }
 };
 
@@ -201,10 +210,14 @@ function togglePauseProject () {
 
 function refreshPauseButton (ide) {
     var button = document.querySelector('.pause-button');
+    // Embeds can be made without a pause button.
+    if (!button) { return; }
     if (ide.stage.threads.isPaused()) {
         button.classList.replace('fa-pause', 'fa-play');
+        setControlLabel(button, 'resume project');
     } else {
         button.classList.replace('fa-play', 'fa-pause');
+        setControlLabel(button, 'pause project');
     }
 };
 
