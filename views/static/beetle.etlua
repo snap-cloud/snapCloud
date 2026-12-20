@@ -4,7 +4,20 @@
 <script>
 	fetch('static/doc/beetle/index.md').then(response => response.text()).then(
 		text => {
-			document.querySelector('#beetle-article').innerHTML = marked(text);
+			let article = document.querySelector('#beetle-article');
+			article.innerHTML = marked(text);
+			// Accessibility: give table cells header context, and hide the
+			// empty rows that are only used as visual spacers.
+			article.querySelectorAll('table').forEach(table => {
+				table.querySelectorAll('thead th').forEach(
+					th => th.setAttribute('scope', 'col')
+				);
+				table.querySelectorAll('tbody tr').forEach(row => {
+					if (!row.textContent.trim() && !row.querySelector('img')) {
+						row.setAttribute('aria-hidden', 'true');
+					}
+				});
+			});
 		}
 	);
 </script>

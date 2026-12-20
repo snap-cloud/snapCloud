@@ -483,38 +483,38 @@ a little bit with the pen color.
 
 ## All Blocks Described
 
-| | |
+| <span class="visually-hidden">Block</span> | <span class="visually-hidden">Description</span> |
 |--|--|
-| ![](static/doc/beetle/blocks/reset.png) | Erases all 3D geometry and takes the Beetle back to its original position and orientation. It also erases the position and rotation stack (see push/pop position blocks). It does keep the current Beetle color. |
-| ![](static/doc/beetle/blocks/go_home.png) | Takes the Beetle back to its original position and orientation. |
+| ![reset block](static/doc/beetle/blocks/reset.png) | Erases all 3D geometry and takes the Beetle back to its original position and orientation. It also erases the position and rotation stack (see push/pop position blocks). It does keep the current Beetle color. |
+| ![go home block](static/doc/beetle/blocks/go_home.png) | Takes the Beetle back to its original position and orientation. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/move.png) | Moves the Beetle the specified number of steps forward. A Beetle step equals one millimeter. Beetles are small! |
+| ![move (1) steps block](static/doc/beetle/blocks/move.png) | Moves the Beetle the specified number of steps forward. A Beetle step equals one millimeter. Beetles are small! |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/goto.png) | Moves the Beetle to an exact position in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
-| ![](static/doc/beetle/blocks/set_position.png) | Sets the Beetle's position in the specified axis, relative to the origin, to the specified value. |
-| ![](static/doc/beetle/blocks/change_absolute_position.png) | Changes the Beetle's position in the specified axis, relative to the origin, by the specified amount. |
-| ![](static/doc/beetle/blocks/change_relative_position.png) | Changes the Beetle's position in the specified axis, relative to its current position and rotation, by the specified amount. |
-| ![](static/doc/beetle/blocks/position.png) | Reports the Beetle's current absolute position (relative to the origin) in the specified axis. |
+| ![go to (list) block](static/doc/beetle/blocks/goto.png) | Moves the Beetle to an exact position in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
+| ![set (x) position to (3) block](static/doc/beetle/blocks/set_position.png) | Sets the Beetle's position in the specified axis, relative to the origin, to the specified value. |
+| ![change absolute (x) by (2) block](static/doc/beetle/blocks/change_absolute_position.png) | Changes the Beetle's position in the specified axis, relative to the origin, by the specified amount. |
+| ![change relative (y) by (2) block](static/doc/beetle/blocks/change_relative_position.png) | Changes the Beetle's position in the specified axis, relative to its current position and rotation, by the specified amount. |
+| ![(x) position reporter block](static/doc/beetle/blocks/position.png) | Reports the Beetle's current absolute position (relative to the origin) in the specified axis. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/rotate.png) | Rotates the Beetle around the specified axis by the specified amount of degrees (0-360). |
-| ![](static/doc/beetle/blocks/set_rotation.png) | Sets the Beetle's rotation relative to the specified axis to the specified value. |
-| ![](static/doc/beetle/blocks/point_to.png) | Gets the Beetle to look straight towards a point in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
-| ![](static/doc/beetle/blocks/rotation.png) | Reports the Beetle's current rotation relative to the specified axis. |
+| ![rotate (z) by (15) block](static/doc/beetle/blocks/rotate.png) | Rotates the Beetle around the specified axis by the specified amount of degrees (0-360). |
+| ![set (z) rotation to (45) block](static/doc/beetle/blocks/set_rotation.png) | Sets the Beetle's rotation relative to the specified axis to the specified value. |
+| ![point to (list) block](static/doc/beetle/blocks/point_to.png) | Gets the Beetle to look straight towards a point in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
+| ![(z) rotation reporter block](static/doc/beetle/blocks/rotation.png) | Reports the Beetle's current rotation relative to the specified axis. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/start_extruding.png) | Starts leaving a trail in the specified shape. Also accepts a list of 2D points in the form `(( x1 y1 ) (x2 y2) (x3 y3) ... )` as a base shape, such that it describes a curve or closed polygon. The Beetle will consider the list to describe a closed polygon when the first and last points are the same. The `sprite positions` menu options needs to be used in conjunction with the `log sprite positions` block. |
-| ![](static/doc/beetle/blocks/stop_extruding.png) | Stops leaving a trail. |
+| ![start extruding (circle) block](static/doc/beetle/blocks/start_extruding.png) | Starts leaving a trail in the specified shape. Also accepts a list of 2D points in the form `(( x1 y1 ) (x2 y2) (x3 y3) ... )` as a base shape, such that it describes a curve or closed polygon. The Beetle will consider the list to describe a closed polygon when the first and last points are the same. The `sprite positions` menu options needs to be used in conjunction with the `log sprite positions` block. |
+| ![stop extruding block](static/doc/beetle/blocks/stop_extruding.png) | Stops leaving a trail. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/log_sprite_positions.png) | Records all positions visited by a regular Snap<em>!</em> sprite while running the blocks inside so that they can be extruded later by the Beetle. To extrude the logged positions, select `sprite positions` from the dropdown menu in the `start extruding` block. |
+| ![log sprite positions in C-shaped block](static/doc/beetle/blocks/log_sprite_positions.png) | Records all positions visited by a regular Snap<em>!</em> sprite while running the blocks inside so that they can be extruded later by the Beetle. To extrude the logged positions, select `sprite positions` from the dropdown menu in the `start extruding` block. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/shape_points.png) | Returns a list of all points that make up the current extrusion base. |
+| ![shape points reporter block](static/doc/beetle/blocks/shape_points.png) | Returns a list of all points that make up the current extrusion base. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/set_shape_offset.png) | Offsets the extrusion center by amounts specified by the provided two-item list. The first item in the list represents the horizontal offset, and the second one represents the vertical offset. |
-| ![](static/doc/beetle/blocks/set_scale.png) | Sets the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, to the specified value. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
-| ![](static/doc/beetle/blocks/change_scale.png) | Changes the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, by the specified amount. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
-| ![](static/doc/beetle/blocks/scale.png) | Reports the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection. |
+| ![set shape offset to (list) block](static/doc/beetle/blocks/set_shape_offset.png) | Offsets the extrusion center by amounts specified by the provided two-item list. The first item in the list represents the horizontal offset, and the second one represents the vertical offset. |
+| ![set (shape) scale to (1) block](static/doc/beetle/blocks/set_scale.png) | Sets the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, to the specified value. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
+| ![change (shape) scale by (0.5) block](static/doc/beetle/blocks/change_scale.png) | Changes the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, by the specified amount. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
+| ![(shape) scale reporter block](static/doc/beetle/blocks/scale.png) | Reports the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/push_position.png) | Stores the current Beetle position and rotation, so that it can be revisited later. |
-| ![](static/doc/beetle/blocks/pop_position.png) | Takes the Beetle back to the last stored position and rotation. |
+| ![push position block](static/doc/beetle/blocks/push_position.png) | Stores the current Beetle position and rotation, so that it can be revisited later. |
+| ![pop position block](static/doc/beetle/blocks/pop_position.png) | Takes the Beetle back to the last stored position and rotation. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/beetle_view.png) | Reports a picture of what the Beetle is seeing from its current position and rotation. |
+| ![beetle view reporter block](static/doc/beetle/blocks/beetle_view.png) | Reports a picture of what the Beetle is seeing from its current position and rotation. |
 
