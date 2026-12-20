@@ -86,8 +86,7 @@
             <!-- TODO: This autoloads and Snap! steals focus, which it should not. -->
             <iframe allow="geolocation; microphone; camera"
                 sandbox="allow-scripts allow-same-origin"
-                title="project viewer"
-                autofocus=false
+                title="<%= project.projectname %> project viewer"
                 src="<%= project:url_for('viewer', params.devVersion) %>">
             </iframe>
 
