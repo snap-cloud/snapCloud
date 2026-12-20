@@ -65,7 +65,12 @@
 function embedDialog () {
     function update (form) {
         let base_embed_url = <%- util.js_string(project:url_for('embed')) %>,
-            project_name = <%- util.js_string(project.projectname) %>,
+            // The title lands inside an HTML attribute in the copied code.
+            escape_attribute = text => text.replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;'),
+            project_name = escape_attribute(
+                <%- util.js_string(project.projectname) %>),
             options = Object.values(
                 form.querySelectorAll('input[type="checkbox"]:checked')
             ).map(input => `${input.value}=true`).join('&'),
