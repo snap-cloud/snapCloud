@@ -235,7 +235,7 @@ a smaller circular hole in the middle, which is not permitted.
 One way to achieve a tube is to extrude a line around a circular path, thus
 generating the walls of the cylinder one by one as the beetle walks in a circle:
 
-> ![Animation: the Beetle walks in a circle on the 3D grid, extruding a vertical line that builds the curved wall of a tube one panel at a time](tube.gif)
+> ![Animation: the Beetle walks in a circle on the 3D grid, extruding a vertical line that builds the curved wall of a tube one panel at a time](static/doc/beetle/tube.gif)
 
 > ![Script and 3D result: a short open tube with zero-thickness walls](static/doc/beetle/tube_code.png)<span class="visually-hidden">Script: start extruding (line); repeat (24): move (0.2) steps; rotate (y) by (15); end repeat.</span>
 
