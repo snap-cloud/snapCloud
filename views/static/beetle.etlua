@@ -6,6 +6,16 @@
 		text => {
 			let article = document.querySelector('#beetle-article');
 			article.innerHTML = marked(text);
+			// Accessibility: tie each image to the visually hidden text
+			// translation of its script that follows it in the markdown.
+			article.querySelectorAll('img + span.visually-hidden').forEach(
+				(description, index) => {
+					description.id = 'beetle-image-description-' + index;
+					description.previousElementSibling.setAttribute(
+						'aria-describedby', description.id
+					);
+				}
+			);
 			// Accessibility: give table cells header context, and hide the
 			// empty rows that are only used as visual spacers.
 			article.querySelectorAll('table').forEach(table => {
