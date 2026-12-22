@@ -21,7 +21,6 @@ dependencies = {
    "lapis ~> 1.20",
    "pgmoon ~> 1.18",
    "luaossl",
-   "xml",
    "lua-resty-mail",
    "luasocket",
    "lua-resty-http",

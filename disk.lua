@@ -23,7 +23,7 @@
 
 -- we store max 1000 projects per dir
 
-local xml = require("xml")
+local xml_extract = require("lib.xml_extract")
 local lfs = require("lfs")
 local config = package.loaded.config
 local yield_error = package.loaded.yield_error
@@ -131,26 +131,6 @@ local function report_thumbnail_failure(id, reason)
     )
 end
 
--- Safely parse a project.xml buffer. Returns (doc, err): the parsed table on
--- success, nil on a parse failure (with the lubyk error in `err`), or
--- nil/nil if the file is empty or whitespace-only. Strips embedded NULs
--- first because lubyk's Lua->C bridge truncates the buffer at the first \0
--- and masks otherwise-valid XML behind "unexpected end of data" -- any NULs
--- found are reported to Sentry against `id` since they signal corruption.
-local function protected_load_xml(id, raw)
-    local contents, nuls = (raw or ''):gsub('%z', '')
-    if nuls > 0 then
-        report_thumbnail_failure(id,
-            'stripped ' .. nuls .. ' NUL byte(s) from project.xml')
-    end
-    -- Empty / whitespace-only input would segfault or error in lubyk; treat
-    -- it as "nothing to parse" rather than a load failure.
-    if not contents:find('%S') then return nil end
-    local ok, result = pcall(xml.load, contents)
-    if ok then return result end
-    return nil, result
-end
-
 function disk:directory_for_id (id)
     return config.store_path .. '/' .. math.floor(id / 1000) .. '/' .. id
 end
@@ -214,16 +194,10 @@ function disk:generate_thumbnail (id)
     if not project_file then return end
     local raw = project_file:read('*all')
     project_file:close()
+    if not raw or not raw:find('%S') then return end
 
-    local project, err = protected_load_xml(id, raw)
-    if err then
-        report_thumbnail_failure(id, err)
-        return
-    end
-    if not project then return end
-
-    local found = xml.find(project, 'thumbnail')
-    local thumbnail = found and found[1]
+    -- No XML parsing: see lib/xml_extract.lua.
+    local thumbnail = xml_extract.raw_text(raw, 'thumbnail')
     if not thumbnail then
         report_thumbnail_failure(id, 'no <thumbnail> in project.xml')
         return
@@ -231,7 +205,7 @@ function disk:generate_thumbnail (id)
     -- A data URL has no whitespace, so take the first run without any. This
     -- text comes from the user: an anchored trim pattern backtracks and
     -- takes quadratic time on a long run of whitespace.
-    thumbnail = tostring(thumbnail):match('%S+') or ''
+    thumbnail = thumbnail:match('%S+') or ''
     if not disk.is_valid_thumbnail(thumbnail) then
         report_thumbnail_failure(id, 'invalid <thumbnail> in project.xml')
         return
@@ -248,82 +222,10 @@ end
 function disk:parse_notes (id, delta)
     local dir = self:version_directory(id, delta)
     local project_file = io.open(dir .. '/project.xml', 'r')
-    local notes
-    if (project_file) then
-        if pcall(
-            function ()
-                local project = xml.load(project_file:read('*all'))
-                notes = xml.find(project, 'notes')[1]
-            end) then
-            project_file:close()
-            return notes or ''
-        else
-            project_file:close()
-            return ''
-        end
-    else
-        return ''
-    end
-end
-
-function disk:update_notes (id, notes)
-    self:update_xml(id, function (project)
-        local old_notes = xml.find(project, 'notes')
-        old_notes[1] = notes
-    end)
-end
-
-function disk:update_name(id, name)
-    self:update_xml(id, function (project)
-        project.name = name
-    end)
-end
-
-function disk:update_metadata(id, name, notes)
-    self:update_xml(id, function (project)
-        project.name = name
-        local old_notes = xml.find(project, 'notes')
-        old_notes[1] = notes
-    end)
-end
-
-function disk:update_xml(id, update_function)
-    local dir = self:directory_for_id(id)
-    local project_file = io.open(dir .. '/project.xml', 'r')
-    if (project_file) then
-        local success, message = pcall(
-            function ()
-                local project = xml.load(project_file:read('*all'))
-                project_file:close()
-                self:backup_project(id)
-                update_function(project)
-                project_file = io.open(dir .. '/project.xml', 'w+')
-                project_file:write(xml.dump(project))
-                project_file:close()
-            end)
-        if success then
-            project_file = io.open(dir .. '/project.xml', 'r')
-            local contents = project_file:read('*all')
-            if #contents == 0 then
-                -- File length is zero! File got corrupted somehow.
-                -- Let's recover the previous delta, which was backed up right
-                -- before attempting to update the XML.
-                project_file = io.open(dir .. '/project.xml', 'w+')
-                local backup = self:retrieve(id, 'project.xml', '-1')
-                project_file:write(backup)
-                project_file:close()
-                yield_error(err.update_project_fail)
-            else
-                project_file:close()
-            end
-        else
-            if project_file then project_file:close() end
-            ngx.log(message)
-            yield_error(err.unparseable_xml .. tostring(message))
-        end
-    else
-        yield_error(err.file_not_found)
-    end
+    if not project_file then return '' end
+    local contents = project_file:read('*all')
+    project_file:close()
+    return xml_extract.text(contents, 'notes') or ''
 end
 
 function disk:get_version_metadata(id, delta)
