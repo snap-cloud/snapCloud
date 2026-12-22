@@ -226,49 +226,11 @@ assert_admin = function (self, message)
 end
 
 assert_can_set_role = function (self, role)
-    -- TODO use a numeric lookup table like in models >> User >> has_min_role
-    local can_set = {
-        admin = {
-            admin =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            moderator =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            reviewer =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            standard =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            banned =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true }
-        },
-        moderator = {
-            admin = {}, moderator = {},
-            reviewer =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true },
-            standard =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true },
-            banned =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true }
-        },
-        reviewer = {
-            admin = {}, moderator = {}, reviewer = {}, banned = {},
-            standard = { reviewer = true, standard = true }
-        },
-        standard =
-            { admin = {}, moderator = {}, reviewer = {}, standard = {},
-                banned = {} },
-        banned =
-            { admin = {}, moderator = {}, reviewer = {}, standard = {},
-                banned = {} }
-    }
-    if not can_set[self.current_user.role][self.queried_user.role][role] then
+    -- The rules live in one place: Users:settable_roles_for (models/users.lua)
+    local current_user = assert_current_user_logged_in(self)
+    if not self.queried_user then yield_error(err.nonexistent_user) end
+    if type(role) ~= 'string' or
+            not current_user:settable_roles_for(self.queried_user)[role] then
         yield_error(err.auth)
     end
 end

@@ -830,14 +830,12 @@ UserController = {
     end),
     set_role = capture_errors(function (self)
         assert_min_role(self, 'moderator')
-        if self.queried_user then
-            assert_can_set_role(self, self.params.role)
-            self.queried_user:update({ role = self.params.role })
-            -- A banned user must lose every live session — otherwise an
-            -- attacker who keeps an existing cookie keeps their access.
-            if self.params.role == 'banned' then
-                rotate_token_and_sync_session(self, self.queried_user)
-            end
+        assert_can_set_role(self, self.params.role)
+        self.queried_user:update({ role = self.params.role })
+        -- A banned user must lose every live session — otherwise an
+        -- attacker who keeps an existing cookie keeps their access.
+        if self.params.role == 'banned' then
+            rotate_token_and_sync_session(self, self.queried_user)
         end
         return jsonResponse({
             message =

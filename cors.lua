@@ -79,7 +79,6 @@ domain_allowed['microworld.edc.org'] = true
 
 -- SoundScope Sites
 -- CONTACT: Glenn Bull <>
-domain_allowed['soundscope-website-beta.s3.amazonaws.com'] = true
 domain_allowed['soundscope-website.web.app'] = true
 domain_allowed['tunescope.org'] = true
 domain_allowed['beta.tunescope.org'] = true

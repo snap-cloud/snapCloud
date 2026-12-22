@@ -62,7 +62,7 @@ mail_bodies = {
                         '<p>Remember, do not abuse your newly acquired powers and use them responsibly.</p>',
     set_role_moderator = '<h1>You are now a moderator</h1>' ..
                          '<p>You have been appointed moderator in the Snap<em>!</em> community website.</p>' ..
-                         '<p>As a moderator, you can now verify users manually, upgrade other users to reviewers or moderators, unpublish and delete projects that violate our code of conduct, and ban or permanently delete re-offending users.</p>' ..
+                         '<p>As a moderator, you can now verify users manually, upgrade other users to reviewers, unpublish and delete projects that violate our code of conduct, and ban or permanently delete re-offending users.</p>' ..
                          '<p><strong>Banning a user should be your very last resort. Deleting a user should never be necessary.</strong></p>' ..
                          '<p>Remember, do not abuse your newly acquired powers and use them responsibly.</p>' ,
     set_role_admin = '<h1>You are now an administrator</h1>' ..

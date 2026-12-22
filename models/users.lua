@@ -177,6 +177,35 @@ local ActiveUsers = Model:extend('active_users', {
         return (self.is_teacher and self.id ~= nil
             and target.creator_id == self.id) or false
     end,
+    -- Which roles may this user give to target through the site?
+    -- Returns a set ({ role = true }); empty when nothing is allowed. Never
+    -- raises. Controllers use the assert_can_set_role guard in validation.lua;
+    -- the profile view uses this to list only the roles that will work.
+    --   * The admin role is console-only: nobody is made an admin, and no
+    --     admin's role is changed, through the site (see docs/ROLES.md).
+    --   * Only admins appoint (or demote) moderators.
+    --   * Moderators set reviewer, standard and banned on accounts ranking
+    --     below moderator.
+    --   * A learner account (one a teacher created) is only ever a student
+    --     or banned, so unbanning it cannot hand it a wider role.
+    settable_roles_for = function (self, target)
+        local roles = package.loaded.Users.roles
+        if type(target) ~= 'table' or not target.id then return {} end
+        local own_rank, target_rank = roles[self.role], roles[target.role]
+        if not own_rank or not target_rank then return {} end
+        if own_rank < roles.moderator then return {} end
+        if target.role == 'admin' or target.id == self.id then return {} end
+        if target.role == 'moderator' and self.role ~= 'admin' then
+            return {}
+        end
+        if target.role == 'student' or
+                (target.role == 'banned' and target.creator_id) then
+            return { student = true, banned = true }
+        end
+        local allowed = { reviewer = true, standard = true, banned = true }
+        if self.role == 'admin' then allowed.moderator = true end
+        return allowed
+    end,
     has_one_of_roles = function (self, roles)
         for _, role in pairs(roles) do
             if self.role == role then

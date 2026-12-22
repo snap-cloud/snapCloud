@@ -82,8 +82,9 @@
                         </button>
                         <ul class="dropdown-menu">
                             <li><h6 class="dropdown-header"><%- locale.get('update_role') %></h6></li>
-                            <% local role_order = {'student', 'standard', 'reviewer', 'moderator', 'admin'} %>
-                            <% for _, role in ipairs(role_order) do %>
+                            <% local role_order = {'student', 'standard', 'reviewer', 'moderator'} %>
+                            <% local settable = current_user:settable_roles_for(item) %>
+                            <% for _, role in ipairs(role_order) do if settable[role] or item.role == role then %>
                             <li><button type="button" class="dropdown-item"
                                 onclick="cloud.post(
                                     <%- util.js_string(item:api_path('set_role')) %>,
@@ -93,7 +94,7 @@
                                 <i class="fa fa-fw<%- item.role == role and ' fa-check' or '' %>"></i>
                                 <%- locale.get(role) %>
                             </button></li>
-                            <% end %>
+                            <% end end %>
                             <li><hr class="dropdown-divider"></li>
                             <li><button type="button" class="dropdown-item text-danger"
                                 onclick="cloud.post(
