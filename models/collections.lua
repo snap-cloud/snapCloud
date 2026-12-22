@@ -121,6 +121,25 @@ local Collections =  Model:extend('collections', {
             end
         end
     },
+    -- The projects in this collection that the given user may see (see
+    -- Projects:visible_to_clause), newest first, as a paginator. A private
+    -- project stays listed for its owner only, whoever added it.
+    projects_visible_to = function (self, user)
+        local Projects = package.loaded.Projects
+        return Projects:paginated(
+            db.interpolate_query(
+                [[ INNER JOIN (
+                        SELECT project_id, created_at
+                        FROM collection_memberships
+                        WHERE collection_id = ?)
+                    AS memberships
+                    ON active_projects.id = memberships.project_id
+                    WHERE ]],
+                self.id) ..
+            Projects:visible_to_clause(user) ..
+            ' ORDER BY memberships.created_at DESC '
+        )
+    end,
     count_projects = function (self)
         return package.loaded.CollectionMemberships:count('collection_id = ?',
                                                           self.id)

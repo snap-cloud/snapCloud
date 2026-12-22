@@ -331,6 +331,17 @@ assert_can_view_project = function (self, project)
     end
 end
 
+-- Looks at the project record itself (Projects.is_visible_to) instead of
+-- comparing the session with a request parameter, so it also works on routes
+-- that take a project id. Returns the project. A missing project and a
+-- private one give the same error, so ids can't be probed.
+local assert_project_is_visible = function (self, project)
+    if not project or not project:is_visible_to(self.current_user) then
+        yield_error(err.nonexistent_project)
+    end
+    return project
+end
+
 -- Tokens
 
 check_token = function (self, token, purpose, on_success)
@@ -478,6 +489,8 @@ end
 
 assert_can_add_project_to_collection = function (self, project, collection)
     assert_current_user_logged_in(self)
+    if not collection then yield_error(err.nonexistent_collection) end
+    if not project then yield_error(err.nonexistent_project) end
     -- Admins can add any project to any collection.
     if self.current_user:isadmin() then return end
 
@@ -493,9 +506,10 @@ assert_can_add_project_to_collection = function (self, project, collection)
 
     -- Users can add their own projects and published projects to collections
     -- they can edit
-    if can_edit_collection(self, collection) then
-        return project.username == self.current_user.username or
-            project.ispublished
+    if can_edit_collection(self, collection) and
+            (project.username == self.current_user.username or
+                project.ispublished) then
+        return
     end
 
     yield_error(err.nonexistent_project)
@@ -656,6 +670,7 @@ return {
     assert_exists = assert_exists,
     assert_current_user_logged_in = assert_current_user_logged_in,
     assert_can_manage_user = assert_can_manage_user,
+    assert_project_is_visible = assert_project_is_visible,
     is_likely_course_work = is_likely_course_work,
     validate_token = validate_token,
     order_by_clause = order_by_clause,
