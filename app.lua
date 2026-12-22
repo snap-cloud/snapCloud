@@ -318,6 +318,12 @@ app:before_filter(function (self)
             for k, v in pairs(post_params) do
                 self.params[k] = v
             end
+            -- The body must never replace what the route itself matched
+            -- (:token, :id, :username...). Lapis gives route params the last
+            -- word over query and form values; keep that true for JSON too.
+            for k, v in pairs(self.url_params or {}) do
+                self.params[k] = v
+            end
         else
             self.params.body = body
         end
