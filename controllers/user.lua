@@ -45,6 +45,7 @@ require 'responses'
 require 'passwords'
 local validations = require('validation')
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
+local assert_can_manage_user = validations.assert_can_manage_user
 local validate_token = validations.validate_token
 local order_by_clause = validations.order_by_clause
 local filter_clause = validations.filter_clause
@@ -282,13 +283,10 @@ UserController = {
         local user = self.queried_user or self.current_user
 
         if self.queried_user then
-            -- we're trying to change someone else's email
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
-                -- that someone is not that someone else's teacher, only mods
-                -- or above can do that
-                assert_min_role(self, 'moderator')
-            end
+            -- An account was named in the request: only those who outrank
+            -- it (or the teacher who created it) may change its email. See
+            -- Users >> can_manage.
+            assert_can_manage_user(self, self.queried_user)
         elseif user:is_student() then
             yield_error(err.student_cannot_change_email)
         elseif not verify_password(
@@ -300,6 +298,7 @@ UserController = {
 
         -- TODO: Ideally we should do these two within a transaction...
         -- TODO: provide a better error message if setting a unique email fails?
+        local old_email = user.email
         local update_success, update_message = user:update({ email = self.params.email })
         if not update_success then
             return errorResponse(self,
@@ -322,6 +321,19 @@ UserController = {
         -- every existing session for this account must die.
         rotate_token_and_sync_session(self, user)
 
+        -- Tell the previous address, so that the account's owner hears about
+        -- a change they did not make. The change is already saved, so a mail
+        -- failure must not turn this into an error response.
+        if old_email and old_email ~= '' and
+                old_email:lower() ~= tostring(user.email):lower() then
+            pcall(
+                send_mail,
+                old_email,
+                mail_subjects.email_changed .. user.username,
+                mail_bodies.email_changed
+            )
+        end
+
         return jsonResponse({
             title = 'Email changed',
             message = 'Email has been updated.',
@@ -337,13 +349,10 @@ UserController = {
         local user = self.queried_user
 
         if self.queried_user then
-            -- we're trying to change someone else's username
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
-                -- that someone is not that someone else's teacher, only mods
-                -- or above can do that
-                assert_min_role(self, 'moderator')
-            end
+            -- An account was named in the request: only those who outrank
+            -- it (or the teacher who created it) may change its username. See
+            -- Users >> can_manage.
+            assert_can_manage_user(self, self.queried_user)
         else
             return errorResponse(self,
                 'You cannot currently change your own username. Sorry.',

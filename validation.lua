@@ -160,6 +160,30 @@ local assert_current_user_logged_in = function(self)
     return self.current_user
 end
 
+-- Guards that decide from a record
+-- ===============================
+-- Prefer loading the record a request is about and asking that record,
+-- over comparing the session with a request parameter. Naming convention:
+--   * can_... / is_... (usually model methods, e.g. user:can_manage(target))
+--     answer true or false and never raise, also when nobody is logged in or
+--     the record is missing (false).
+--   * assert_... raise through yield_error when the answer is no. They return
+--     nothing, or the record that was checked, never a boolean, so there is
+--     no result to forget to test.
+
+-- The logged in user may act on target's account. See Users >> can_manage for
+-- who may manage whom. Returns target.
+local assert_can_manage_user = function (self, target)
+    local current_user = assert_current_user_logged_in(self)
+    if not target then
+        yield_error(err.nonexistent_user)
+    end
+    if not current_user:can_manage(target) then
+        yield_error(err.auth)
+    end
+    return target
+end
+
 -- The remaining functions are all global.
 assert_all = function (assertions, self)
     for _, assertion in pairs(assertions) do
@@ -669,6 +693,7 @@ end
 return {
     assert_exists = assert_exists,
     assert_current_user_logged_in = assert_current_user_logged_in,
+    assert_can_manage_user = assert_can_manage_user,
     is_likely_course_work = is_likely_course_work,
     validate_token = validate_token,
     order_by_clause = order_by_clause,
