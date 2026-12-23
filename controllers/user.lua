@@ -56,6 +56,7 @@ local sortable_columns = { created = true, username = true }
 local filterable_columns = { verified = true, is_teacher = true, role = true }
 -- Local Snap!Cloud functions
 local utils = require('lib.util')
+local username_rules = require('usernames')
 local escape_html = utils.escape_html
 
 -- Rotate the target user's remember_token (kicking every other session
@@ -351,6 +352,13 @@ UserController = {
             )
         end
 
+        -- Same cleaning as on account creation, and lowercase, because every
+        -- lookup lowercases the name from the request (see the before filter
+        -- in app.lua): a stored capital letter could never be found again.
+        -- The model checks the rest (length, reserved names) on update.
+        self.params.new_username =
+            (username_rules.clean(self.params.new_username) or ''):lower()
+
         local existing_user = Users:find({ username = self.params.new_username })
         local existing_zombie = DeletedUsers:find({ username = self.params.new_username })
 
@@ -610,8 +618,9 @@ UserController = {
         rate_limit(self)
         prevent_tor_access(self)
 
-        -- strip whitespace *only* on create users.
-        self.params.username = util.trim(tostring(self.params.username))
+        -- Store the name without surrounding whitespace or invisible
+        -- characters. (Only when creating: login takes the name as typed.)
+        self.params.username = username_rules.clean(self.params.username) or ''
         -- app.lua looked up queried_user with the untrimmed name, so look
         -- it up again or " foo" would slip past the check for "foo".
         self.queried_user = Users:find({ username = self.params.username })
@@ -667,13 +676,14 @@ UserController = {
 
         local usernames = {}
         for _, user in pairs(users) do
+            user.username = (username_rules.clean(user.username) or ''):lower()
             -- Ensure necessary columns are present. (partial User validation.)
             validate.assert_valid(user, {
                 { 'username', exists = true, min_length = 4, max_length = 200 },
                 { 'password', exists = true,
                     min_length = Users.MIN_PASSWORD_LENGTH }
             })
-            table.insert(usernames, util.trim(tostring(user.username):lower()))
+            table.insert(usernames, user.username)
         end
 
         -- Assert no users exist.
@@ -715,7 +725,7 @@ UserController = {
                 end
             end
         end
-        local password, prehash, result
+        local password, prehash, result, create_error
         for _, user in pairs(users) do
             password = util.trim(tostring(user.password))
             -- Learner passwords arrive as plaintext from the teacher's form.
@@ -723,7 +733,6 @@ UserController = {
             -- at login time, then bcrypt that prehash.
             prehash = hash_password(password, '')
             user.created = db.format_date()
-            user.username = util.trim(tostring(user.username):lower())
             user.salt = ''
             user.password = bcrypt_hash(prehash)
             user.email = (user.email or self.current_user.email)
@@ -731,11 +740,12 @@ UserController = {
             user.verified = true
             user.role = 'student'
             user.creator_id = self.current_user.id
-            result = Users:create(user)
+            result, create_error = Users:create(user)
             if not result then
                 db.query('ROLLBACK;')
                 return errorResponse(self,
-                    'User ' .. user.username .. ' errored on creation.'
+                    'User ' .. user.username .. ' errored on creation.' ..
+                    (create_error and ('\n' .. tostring(create_error)) or '')
                 )
             end
             if collection then
