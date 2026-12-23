@@ -24,8 +24,7 @@
 local Model = package.loaded.Model
 local util = require('lapis.util')
 local escape = util.escape
--- A (lua) table of patterns for reserved usernames.
-local reserved_usernames = require("models.reserved_usernames")
+local username_rules = require('usernames')
 
 -- Generated schema dump: (do not edit)
 --
@@ -65,24 +64,27 @@ local ActiveUsers = Model:extend('active_users', {
     api_path = api_path,
     type = 'user',
     constraints = {
-        username = function(self, value)
-            local cleaned_username = util.trim(value:lower())
-            if cleaned_username == '' then
+        username = function (self, value)
+            local username = username_rules.clean(value)
+            if not username or username == '' then
                 return 'The username cannot be empty.'
             end
-            -- must be at least 4 characters
-            if #cleaned_username < 4 then
+            -- Stored names carry no surrounding whitespace or invisible
+            -- characters. Callers clean the name first; this catches any
+            -- that forget.
+            if username ~= value then
+                return 'The username cannot start or end with a space, ' ..
+                    'or contain invisible characters.'
+            end
+            if #username < 4 then
                 return 'The username must be at least 4 characters long.'
             end
-            -- must be at most 200 characters
-            if #cleaned_username > 200 then
+            if #username > 200 then
                 return 'The username must be at most 200 characters long.'
             end
-            -- must not be in the reserved list
-            for pattern, _ in pairs(reserved_usernames) do
-                if cleaned_username:match(pattern) then
-                    return 'The username "' .. cleaned_username .. '" is reserved.'
-                end
+            -- Reserved names, including look-alike spellings of them.
+            if username_rules.reserved_match(username) then
+                return 'The username "' .. username .. '" is reserved.'
             end
         end,
         email = function (self, value)

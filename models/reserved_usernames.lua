@@ -21,11 +21,17 @@
 -- You should have received a copy of the GNU Affero General Public License
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.-
 
+-- Each key is a Lua pattern that must match a whole username, after the
+-- username has been reduced to how it looks (see usernames.lua): lowercase,
+-- without spaces, punctuation or accents, and with look-alike characters
+-- read as the Latin letters they resemble. So 'mod' reserves "mod", "MOD",
+-- "m.o.d" and "mоd" (Cyrillic о), but not "modern".
 local reserved_names = {}
 
 reserved_names['system'] = true
 reserved_names['current'] = true
 reserved_names['admin'] = true
+reserved_names['administrator'] = true
 reserved_names['adminstrator'] = true
 reserved_names['cloud'] = true
 reserved_names['mod'] = true
