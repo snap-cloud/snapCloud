@@ -638,7 +638,8 @@ UserController = {
             yield_error('User ' .. tostring(self.params.username) .. ' already exists');
         end
 
-        local user = assert(Users:create({
+        -- Users:create runs the model's checks; stop here if one fails.
+        local user = assert_error(Users:create({
             created = db.format_date(),
             username = self.params.username,
             salt = '',
