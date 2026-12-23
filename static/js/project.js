@@ -145,13 +145,8 @@ function setupCollectionEditorControls (collection, editorsElement) {
     }
 };
 
-// Keyboard focus and the Snap! viewer
-//
-// The viewer must never take keyboard focus by itself: that moves keyboard
-// and screen reader users out of the page they are reading and into the
-// Snap! stage, which keeps the Tab key for itself. Focus may only move into
-// the viewer when the user sends it there: by clicking or tapping in it, by
-// tabbing to it, or by clicking one of the player buttons with a pointer.
+// Keep the Snap! viewer from taking keyboard focus unless the user sends it
+// there (click, tap, Tab, or a pointer click on a player button).
 
 var viewerFocusAllowedUntil = 0;
 
@@ -168,19 +163,27 @@ function guardViewerFocus (iframe) {
             viewer = iframe.contentWindow;
             proto = viewer.HTMLElement.prototype;
         } catch (err) {
-            return; // not a same-origin viewer, nothing we can do
+            return;
         }
-        // The browser can keep the window of the iframe's first, blank page
-        // for the viewer itself, so track the window and document apart.
+        // The window can outlive the iframe's first, blank document.
         if (!proto.focus.isGuarded) {
             function userActed () { viewer.lastUserAction = Date.now(); }
             ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(
                 name => viewer.addEventListener(name, userActed, true)
             );
 
-            // Snap! focuses its canvas and a hidden textarea from scripts.
-            // Let that through only when focus is already in the viewer,
-            // the user has just acted in it, or a player button asked.
+            // Let Tab leave the viewer, unless Snap! is editing text.
+            viewer.addEventListener('keydown', event => {
+                var world = viewer.world;
+                if (event.key !== 'Tab' || event.ctrlKey || event.metaKey ||
+                        event.altKey) {
+                    return;
+                }
+                if (world && world.cursor) { return; }
+                event.stopPropagation();
+            }, true);
+
+            // Ignore script-driven focus the user didn't ask for.
             focus = proto.focus;
             proto.focus = function () {
                 var now = Date.now();
@@ -195,9 +198,8 @@ function guardViewerFocus (iframe) {
         if (viewer.document.isFocusGuarded) { return; }
         viewer.document.isFocusGuarded = true;
 
-        // Snap! marks its hidden textarea autofocus, and creates it after
-        // the viewer has loaded. Drop the attribute, and where a browser
-        // has honored it inside the iframe, give focus back.
+        // TODO: Remove the autofocus and label fixes below once the next
+        // Snap! release is deployed (Snap! then handles both itself).
         function giveBack (element) {
             if (viewer.document.activeElement !== element ||
                     !viewer.document.hasFocus() ||
@@ -217,11 +219,22 @@ function guardViewerFocus (iframe) {
             element.removeAttribute('autofocus');
             if (!hadFocus) {
                 giveBack(element);
-                // Browsers focus autofocus elements when they next render.
                 setTimeout(() => giveBack(element), 100);
             }
         };
         viewer.document.querySelectorAll('[autofocus]').forEach(noAutofocus);
+
+        function oneTabStop () {
+            var keyboard = viewer.document.getElementById('morphic_keyboard');
+            if (keyboard && !keyboard.hasAttribute('aria-label')) {
+                keyboard.setAttribute('aria-label',
+                    'Snap! project keyboard input. Press Tab to leave.');
+            }
+            viewer.document.querySelectorAll('canvas[tabindex]').forEach(
+                canvas => canvas.setAttribute('tabindex', '-1')
+            );
+        };
+        oneTabStop();
         new viewer.MutationObserver(mutations => {
             mutations.forEach(mutation => {
                 mutation.addedNodes.forEach(node => {
@@ -230,12 +243,12 @@ function guardViewerFocus (iframe) {
                     node.querySelectorAll('[autofocus]').forEach(noAutofocus);
                 });
             });
+            oneTabStop();
         }).observe(viewer.document.documentElement, {
             childList: true, subtree: true
         });
     };
 
-    // Runs again each time the viewer (re)loads, as that is a new window.
     iframe.addEventListener('load', protect);
     if (iframe.contentDocument &&
             iframe.contentDocument.readyState === 'complete') {
@@ -243,9 +256,7 @@ function guardViewerFocus (iframe) {
     }
 };
 
-// Player buttons move focus to the stage so that keys reach the project, but
-// only for pointer clicks (event.detail > 0). A button pressed from the
-// keyboard keeps focus, so the next button is still one Tab away.
+// Only pointer clicks (event.detail > 0) move focus to the stage.
 function focusViewer (world, event) {
     if (event && event.detail > 0) {
         viewerFocusAllowedUntil = Date.now() + 1000;
@@ -290,8 +301,6 @@ function runProject (event) {
     refreshStopButton(ide);
 };
 
-// The control icons sit inside buttons. Keep each button's accessible name
-// in step with what its icon currently shows.
 function setControlLabel (icon, label) {
     var button = icon.closest('button');
     if (button) { button.setAttribute('aria-label', label); }

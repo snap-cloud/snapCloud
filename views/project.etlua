@@ -83,7 +83,6 @@
                 </button>
             </div>
 
-            <!-- guardViewerFocus (project.js) keeps Snap! from taking focus. -->
             <iframe allow="geolocation; microphone; camera"
                 sandbox="allow-scripts allow-same-origin"
                 title="<%= project.projectname %> project viewer"
@@ -138,7 +137,6 @@
 %>
 
 <script>
-    // The viewer only gets keyboard focus when the user sends it there.
     guardViewerFocus(document.querySelector('.embed iframe'));
     // Prevent scrolling when the iframe is in full-screen mode
     document.onscroll = function (event) {
