@@ -453,7 +453,7 @@ ProjectController = {
 
         local flagger =
             self.params.flagger and
-                Users:select('WHERE username = ?', self.params.flagger)[1] or
+                Users:find({ username = tostring(self.params.flagger) }) or
                 self.current_user
 
         -- flag:delete() fails with an internal Lapis error
