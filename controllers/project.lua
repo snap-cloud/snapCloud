@@ -43,6 +43,8 @@ local validation = package.loaded.validation
 local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
 local order_by_clause = validation.order_by_clause
+local search = require('lib.search')
+local rawResponse = require('responses').rawResponse
 
 -- Columns that requests may sort projects by. Anything else is rejected, as
 -- these names end up spliced straight into SQL.
@@ -82,15 +84,26 @@ ProjectController = {
           end
         end
 
+        -- An exact search that finds nothing is retried once fuzzily.
+        local term = search.normalize(self.params.search_term)
+        local search_clause, rank_clause = '', ''
+        if term ~= '' then
+            if self.fuzzy_search then
+                search_clause = search.fuzzy_clause(term, 'projectname')
+            else
+                search_clause =
+                    search.match_clause(term, { 'projectname', 'notes' })
+            end
+            if #term >= search.MIN_LENGTH then
+                rank_clause = search.rank_clause(term, 'projectname')
+            end
+        end
+
         local paginator = Projects:paginated(
                  query ..
-                    (self.params.search_term and (db.interpolate_query(
-                        ' AND (projectname ILIKE ? OR notes ILIKE ?)',
-                        '%' .. tostring(self.params.search_term) .. '%',
-                        '%' .. tostring(self.params.search_term) .. '%')
-                    ) or '') ..
+                    search_clause ..
                     filters ..
-                    ' ORDER BY ' .. order_by_clause(
+                    ' ORDER BY ' .. rank_clause .. order_by_clause(
                         self.params.order,
                         sortable_columns,
                         'firstpublished DESC'),
@@ -100,7 +113,12 @@ ProjectController = {
                 }
             )
         if self.req and (self.req.source == 'snap') then
-            return jsonResponse({ projects = paginator:get_all() })
+            local projects = paginator:get_all()
+            if #projects == 0 and search.can_retry_fuzzy(self, term) then
+                self.fuzzy_search = true
+                return ProjectController.run_query(self, query)
+            end
+            return jsonResponse({ projects = projects })
         else
             local items = {}
             if self.cached then
@@ -118,6 +136,10 @@ ProjectController = {
             else
                 items = paginator:get_page(self.params.page_number)
                 disk:process_thumbnails(items)
+            end
+            if #items == 0 and search.can_retry_fuzzy(self, term) then
+                self.fuzzy_search = true
+                return ProjectController.run_query(self, query)
             end
             if not self.ignore_page_count then
                 if self.cached then
@@ -748,11 +770,12 @@ ProjectController = {
         end
 
         disk:save(project.id, 'project.xml', body.xml)
-        disk:save(project.id, 'thumbnail', body.thumbnail)
+        -- A thumbnail that isn't an image data URL is not stored, and the
+        -- save still succeeds: the project is what must not be lost.
+        disk:save_thumbnail(project.id, body.thumbnail)
         disk:save(project.id, 'media.xml', body.media)
 
         if not (disk:retrieve(project.id, 'project.xml')
-            and disk:retrieve(project.id, 'thumbnail')
             and disk:retrieve(project.id, 'media.xml')) then
             yield_error('Could not save project ' ..
                 tostring(self.params.projectname))

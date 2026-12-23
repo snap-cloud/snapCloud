@@ -24,6 +24,7 @@ local locale = {
     -- Top navigation bar
     -- ==================
     -- Buttons
+    skip_to_main = "Skip to Main Content",
     run_snap = "Run Snap@1", -- @1 becomes an italic exclamation mark (!)
     explore = "Explore",
     forum = "Forum",
@@ -271,7 +272,7 @@ local locale = {
     -- Bookmarked projects feed
     -- ========================
     bookmarked_feed = "Projects I've Bookmarked",
-    no_bookmarks = "You haven't bookmarked any projects yet. Click on the heart icon under a project that you like to bookmark it.",
+    no_bookmarks = "You haven't bookmarked any projects yet. Click on the bookmark icon under a project that you like to bookmark it.",
     recent_bookmarks = "Recently Bookmarked Projects",
 
     -- User profile

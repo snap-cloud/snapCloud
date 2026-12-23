@@ -71,20 +71,39 @@ end
 
 UserController = {
     run_query = function (self, query)
-        if not self.params.page_number then self.params.page_number = 1 end
+        -- page_number is printed into the paginator's <script>, so it must be
+        -- a number, never the raw request string.
+        self.params.page_number = tonumber(self.params.page_number) or 1
         if not self.table then self.table = Users end
 
         -- Apply filters from params. They look like filter_verified=true or
         -- filter_role=reviewer, and only whitelisted fields are accepted.
-        local filters = filter_clause(self.params, filterable_columns)
+        -- Only /user_admin sets apply_filters; every other listing built on
+        -- this query, including the public /users page, ignores them.
+        local filters = ''
+        if self.apply_filters then
+            filters = filter_clause(self.params, filterable_columns)
+        end
+
+        -- Only those who can already see email addresses search by them:
+        -- moderators and above, and teachers over their own learners.
+        local search_clause = ''
+        if self.params.search_term then
+            local pattern = '%' .. tostring(self.params.search_term) .. '%'
+            if self.search_email or (self.current_user and
+                    self.current_user:has_min_role('moderator')) then
+                search_clause = db.interpolate_query(
+                    ' AND (username ILIKE ? OR email ILIKE ?)',
+                    pattern, pattern)
+            else
+                search_clause =
+                    db.interpolate_query(' AND username ILIKE ?', pattern)
+            end
+        end
 
         local paginator = self.table:paginated(
             query ..
-                (self.params.search_term and (db.interpolate_query(
-                    ' AND (username ILIKE ? OR email ILIKE ?)',
-                    '%' .. tostring(self.params.search_term) .. '%',
-                    '%' .. tostring(self.params.search_term) .. '%')
-                ) or '') ..
+                search_clause ..
                 filters ..
                 ' ORDER BY ' .. order_by_clause(
                     self.params.order, sortable_columns, 'created'),
@@ -736,6 +755,7 @@ UserController = {
     end),
     learners = capture_errors(function (self)
         self.fields = 'username, created, email, creator_id, id, role, is_teacher, verified'
+        self.search_email = true
         return UserController.run_query(
             self,
             db.interpolate_query(

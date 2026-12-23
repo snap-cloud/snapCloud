@@ -444,7 +444,7 @@ i.bookmarked {
 }
 
 /* Every button grows equally so the row always spans the player's width,
-   however many buttons the current user gets. The heart stays icon-sized. */
+   however many buttons the current user gets. The bookmark button stays icon-sized. */
 .project.big .buttons .btn {
     margin: 6px 0.2em;
     flex: 1 1 auto;

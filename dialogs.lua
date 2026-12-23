@@ -25,8 +25,11 @@
 local etlua = require('etlua')
 
 local compact = function (text)
-    -- remove newlines, and escape single quotes
-    return text:gsub('\n', ''):gsub("'", '&#039;')
+    -- Dialogs are printed inside a single-quoted JavaScript string and then
+    -- assigned to innerHTML. Remove line breaks, and turn the characters that
+    -- are special in a JS string (backslash and single quote) into HTML
+    -- entities, so they reach the page as text and never as JS escapes.
+    return (text:gsub('[\r\n]', ''):gsub('\\', '&#92;'):gsub("'", '&#039;'))
 end
 
 package.loaded.dialog = function (filename, params)

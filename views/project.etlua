@@ -53,7 +53,7 @@
                         current_user:isadmin() then %>
                     <i title="<%= locale.get('project_is_bookmarked') %>"
                         aria-hidden="true"
-                        class="bookmarked fas fa-heart"></i>
+                        class="bookmarked fas fa-bookmark"></i>
                     <span class="visually-hidden">
                         <%= locale.get('project_is_bookmarked') %>
                     </span>

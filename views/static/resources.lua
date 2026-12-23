@@ -123,6 +123,17 @@ local materials = {
     image = nil
   },
   {
+    title = "Awesome Algorithms in Snap! - Book I: Patterns",
+    author = "Jadga Hügle, Jens Mönig, Bernat Romagosa",
+    url = "/doc/book-patterns.pdf",
+    language = {"English"},
+    type = "book",
+    level = nil,
+    date = nil,
+    description = nil,
+    image = nil
+  },
+  {
     title = "Codierte Kunst",
     author = "Joachim Wedekind",
     url = "http://codiertekunst.joachim-wedekind.de/",

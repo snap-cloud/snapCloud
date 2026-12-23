@@ -13,14 +13,14 @@
                 title="<%= locale.get('unbookmark') %>"
                 onclick="cloud.delete(
                 '/project/<%= project.id %>/bookmark/<%= current_user.id %>')"
-            ><i class="fas fa-heart"></i></button>
+            ><i class="fas fa-bookmark"></i></button>
         <% else %>
             <button class="btn btn-outline-dark bookmark" type="button"
                 aria-label="<%= locale.get('bookmark') %>"
                 title="<%= locale.get('bookmark') %>"
                 onclick="cloud.post(
                 '/project/<%= project.id %>/bookmark/<%= current_user.id %>')"
-            ><i class="far fa-heart"></i></button>
+            ><i class="far fa-bookmark"></i></button>
         <% end %>
     <% end %>
     <a class="btn btn-primary open" target="_blank"

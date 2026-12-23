@@ -93,7 +93,7 @@ Extruding a single point will generate a line.
 
 > ![The beetle has extruded a line along a path](static/doc/beetle/line_extrusion.png)
 
-The ![](static/doc/beetle/start_extruding_block.png) block includes an option in the dropdown menu
+The ![start extruding](static/doc/beetle/start_extruding_block.png) block includes an option in the dropdown menu
 for a point, centered right at the center of the beetle.
 
 #### Extruding a Curve
@@ -103,12 +103,12 @@ of points in a 2D plane that don't define a closed polygon.
 
 > ![The beetle has extruded a curve along a path](static/doc/beetle/curve_extrusion.png)
 
-The ![](static/doc/beetle/start_extruding_block.png) block includes default options in the
+The ![start extruding](static/doc/beetle/start_extruding_block.png) block includes default options in the
 dropdown menu for two different curves: semicircle and line. If you want to
 extrude a different curve, you can always pass a different collection of 2D
 points to the block:
 
-![](static/doc/beetle/start_extruding_point_collection.png)
+![start extruding (list (list 0 0) (list 0.5 1) (list 0 1)) block](static/doc/beetle/start_extruding_point_collection.png)
 
 > ![The beetle has extruded a curve along a path](static/doc/beetle/custom_curve_extrusion.png)
 
@@ -120,35 +120,35 @@ current beetle rotation.
 
 > ![The beetle has extruded a square along a path](static/doc/beetle/square_extrusion.png)
 
-The ![](static/doc/beetle/start_extruding_block.png) block includes default options in the
+The ![start extruding](static/doc/beetle/start_extruding_block.png) block includes default options in the
 dropdown menu for three different polygons: circle, triangle and square. If you
 want to extrude a different polygon, you can always pass a different collection
 of 2D points to the block, but you need to make sure that the first and last
 points are duplicated so that the Beetle knows you mean to extrude a closed
 shape:
 
-![](static/doc/beetle/start_extruding_custom_polygon.png)
+![start extruding (list (list -1 0) (list 1 0) (list .5 1) (list -.5 1) (list -1 0)) block](static/doc/beetle/start_extruding_custom_polygon.png)
 
 > ![The beetle has extruded a truncated triangle along a
 path](static/doc/beetle/custom_polygon_extrusion.png)
 
 #### Scale and Offset
 
-Extrusion shapes can be scaled up or down by using the ![](static/doc/beetle/blocks/set_scale.png)
+Extrusion shapes can be scaled up or down by using the ![set (shape) scale to (1) block](static/doc/beetle/blocks/set_scale.png)
 block. The scale is a multiplier that is applied to the dimensions of the
 current extrusion shape.
 
-> ![](static/doc/beetle/scaled_extrusion.png)
+> ![Script and 3D result: a cylinder that widens into a cone once the shape scale is doubled](static/doc/beetle/scaled_extrusion.png)<span class="visually-hidden">Script: start extruding (circle); move (1) steps; set (shape) scale to (2); move (1) steps.</span>
 
 Note that, as is often the case in Snap<em>!</em>, you can drop a list into the
 scale block to get it to affect the width and height of the shape separately.
 
-> ![](static/doc/beetle/list_scale.png)
+> ![Script and 3D result: a cylinder that flares into a wide, flattened cone once the shape is scaled by a list](static/doc/beetle/list_scale.png)<span class="visually-hidden">Script: start extruding (circle); move (1) steps; set (shape) scale to (list 2 1); move (1) steps.</span>
 
 Another operation you can apply to the current extrusion shape is an offset.
 This will affect the position of the extrusion shape relative to the Beetle.
 
-> ![](static/doc/beetle/offset_extrusion.png)
+> ![Script and 3D result: a cylinder whose second segment slants off to one side once the shape is offset](static/doc/beetle/offset_extrusion.png)<span class="visually-hidden">Script: start extruding (circle); move (1) steps; set shape offset to (list 1 0); move (1) steps.</span>
 
 #### Complex Extrusion Bases
 
@@ -160,20 +160,20 @@ extrusion base may be too complex to input manually into a list.
 In these cases you'll want to use the `log sprite positions` block to trace the
 path followed by a Snap<em>!</em> sprite and turn into an extrusion base.
 
-> ![](static/doc/beetle/star_extrusion.png)
+> ![Script and 3D result: a five-pointed star, traced by a sprite, extruded along a curved arc](static/doc/beetle/star_extrusion.png)<span class="visually-hidden">Script: go to x: (0) y: (0); log sprite positions in: repeat (5): move (1) steps; turn counterclockwise (72) degrees; move (1) steps; turn clockwise (144) degrees; end repeat; end log sprite positions; start extruding (sprite positions); set shape offset to (list (-4 / 3) (1 / 2)); repeat (10): rotate (y) by (15); move (0.5) steps; end repeat.</span>
 
 #### Arbitrary Extrusion Base Transformations
 
 All extrusion shapes are just lists of points, which are in turn just lists of
 two numbers. Here's the list of points of the default triangle extrusion:
 
-![](static/doc/beetle/shape_points.png)
+![shape points reporter block showing a result table of four points: (0.5, 0), (-0.5, 0), (0, 0.707106781) and (0.5, 0)](static/doc/beetle/shape_points.png)
 
 Thus, you can apply any transformations you wish to the shape as you would with
 any other list in Snap<em>!</em>. For instance, you could apply a `ceiling`
 operation to the triangle shape to turn it into a right triangle:
 
-> ![](static/doc/beetle/right_triangle.png)
+> ![Script and 3D result: a prism with a right triangle as its base](static/doc/beetle/right_triangle.png)<span class="visually-hidden">Script: reset; start extruding (triangle); start extruding (ceiling of (shape points)); move (1) steps.</span>
 
 #### Zero-step Extrusion
 
@@ -184,7 +184,7 @@ with rotation and scaling it can produce incredibly complex results. For
 instance, here's how to generate a smooth corner by performing a series of turns
 with zero-step extrusions in between:
 
-> ![](static/doc/beetle/smooth_corner.png)
+> ![Script and 3D result: a square bar that turns a smooth 90 degree corner](static/doc/beetle/smooth_corner.png)<span class="visually-hidden">Script: reset; start extruding (square); move (2) steps; repeat (9): rotate (y) by (10); move (0) steps; end repeat; move (2) steps.</span>
 
 In the examples section you'll see zero-step extrusion used extensively to
 generate a wide variety of shapes, such as revolution solids.
@@ -197,7 +197,7 @@ Since the only way to generate volumes with the Beetle is to extrude 2D shapes
 along a path, it can be interesting to start by taking a look at how to generate
 a bunch of basic solids.
 
-An important block that you may want to have at hand is ![](static/doc/beetle/reset.png). This
+An important block that you may want to have at hand is ![reset](static/doc/beetle/reset.png). This
 block will remove all geometry from the 3D view, and get the Beetle back to its
 original position.
 
@@ -206,7 +206,7 @@ original position.
 A cube can be understood as an extrusion of a square. Let's begin by selecting
 the correct extrusion base from the dropdown menu in the following block:
 
-![](static/doc/beetle/start_extruding_square_block.png)
+![start extruding (square) block](static/doc/beetle/start_extruding_square_block.png)
 
 You'll notice that the Beetle is now showing that shape around its body.
 
@@ -217,13 +217,13 @@ From this point on, any movement you ask it to perform is going to leave a
 square trail behind it. To get it to generate a cube, you just need to ask it to
 walk one single step:
 
-> ![](static/doc/beetle/cube.png)
+> ![Script and 3D result: the Beetle on the front face of a cube](static/doc/beetle/cube.png)<span class="visually-hidden">Script: move (1) steps.</span>
 
 #### Cylinder
 
 Similarly, extruding a circle will produce a cylinder.
 
-> ![](static/doc/beetle/cylinder.png)
+> ![Script and 3D result: the Beetle on the front face of a cylinder](static/doc/beetle/cylinder.png)<span class="visually-hidden">Script: start extruding (circle); move (1) steps.</span>
 
 #### Tube
 
@@ -235,22 +235,22 @@ a smaller circular hole in the middle, which is not permitted.
 One way to achieve a tube is to extrude a line around a circular path, thus
 generating the walls of the cylinder one by one as the beetle walks in a circle:
 
-> ![](tube.gif)
+> ![Animation: the Beetle walks in a circle on the 3D grid, extruding a vertical line that builds the curved wall of a tube one panel at a time](static/doc/beetle/tube.gif)
 
-> ![](static/doc/beetle/tube_code.png)
+> ![Script and 3D result: a short open tube with zero-thickness walls](static/doc/beetle/tube_code.png)<span class="visually-hidden">Script: start extruding (line); repeat (24): move (0.2) steps; rotate (y) by (15); end repeat.</span>
 
 To change the height of the tube you could specify a custom line to extrude:
 
-> ![](static/doc/beetle/long_tube_code.png)
+> ![Script and 3D result: a much taller open tube](static/doc/beetle/long_tube_code.png)<span class="visually-hidden">Script: start extruding (list (list 0 0) (list 0 5)); repeat (24): move (0.2) steps; rotate (y) by (15); end repeat.</span>
 
 Or you could simply change the scale of the shape:
 
-> ![](static/doc/beetle/tube_scale.png)
+> ![Script and 3D result: the same tall open tube, made by scaling the line](static/doc/beetle/tube_scale.png)<span class="visually-hidden">Script: start extruding (line); set (shape) scale to (5); repeat (24): move (0.2) steps; rotate (y) by (15); end repeat.</span>
 
 If you want the tube to be centered on the beetle, you can do so by offsetting
 the shape and performing a series of zero-step extrusions.
 
-> ![](static/doc/beetle/tube_centered.png)
+> ![Script and 3D result: an open tube centered on the Beetle, which sits inside it](static/doc/beetle/tube_centered.png)<span class="visually-hidden">Script: start extruding (line); set (shape) scale to (5); set shape offset to (list 2 0); repeat (24): move (0) steps; rotate (y) by (15); end repeat; move (0) steps.</span>
 
 Notice how you'll need to add an extra zero-step extrusion after the loop in
 order to close the cylinder.
@@ -260,13 +260,13 @@ order to close the cylinder.
 The previous tube has walls of zero thickness. An easy way to achieve a thick
 wall is to extrude a custom rectangle along a circular path:
 
-> ![](static/doc/beetle/thick_tube_code.png)
+> ![Script and 3D result: a tall tube with thick walls](static/doc/beetle/thick_tube_code.png)<span class="visually-hidden">Script: start extruding (list (list 0 0) (list 0 5) (list 0.25 5) (list 0.25 0) (list 0 0)); repeat (24): move (0.2) steps; rotate (y) by (15); end repeat.</span>
 
 An even easier way to generate a tube with thick walls is to scale a square
 non-uniformly. The _x_ scale will define the thickness of the walls, while the
 _y_ scale will define the height of the tube.
 
-> ![](static/doc/beetle/thick_tube_square.png)
+> ![Script and 3D result: the same thick-walled tube, made from a scaled square](static/doc/beetle/thick_tube_square.png)<span class="visually-hidden">Script: start extruding (square); set (shape) scale to (list 0.25 5); repeat (24): move (0.2) steps; rotate (y) by (15); end repeat.</span>
 
 As is very often the case, there are multiple ways to think of a shape. You
 could also generate a tube by extruding two semiannuli (yes, that's the word
@@ -274,12 +274,12 @@ mathematicians use for half a ring). You can first experiment with drawing the
 semiannulus in turtle geometry in Snap<em>!</em>, which will _definitely_ be
 much easier if you first load the Arcs library from the Library Browser.
 
-> ![](static/doc/beetle/semiannulus.png)
+> ![Snap! script and stage drawing: a sprite draws the outline of a semiannulus, or half ring](static/doc/beetle/semiannulus.png)<span class="visually-hidden">Script: point in direction (90); go to x: (0) y: (0); clear; pen down; arc clockwise radius: (50) degrees: (180); change y by (10); turn clockwise (180) degrees; arc counterclockwise radius: (40) degrees: (180); change y by (10).</span>
 
 You can now turn that shape into an extrusion base by wrapping the script in a
 `log sprite positions` block:
 
-> ![](static/doc/beetle/semiannulus_base.png)
+> ![Script and 3D view: the logged semiannulus shown as a very large extrusion base outline](static/doc/beetle/semiannulus_base.png)<span class="visually-hidden">Script: point in direction (90); go to x: (0) y: (0); log sprite positions in: arc clockwise radius: (50) degrees: (180); change y by (10); turn clockwise (180) degrees; arc counterclockwise radius: (40) degrees: (180); change y by (10); end log sprite positions; start extruding (sprite positions).</span>
 
 Notice how this created a huge base. A single step for a Snap<em>!</em> sprite
 becomes a millimeter in the Beetle world, and beetles are tiny critters. This
@@ -289,17 +289,17 @@ apply a scale multiplier to bring the size down.
 The only thing missing now is to extrude this shape twice while rotating it in
 between.
 
-> ![](static/doc/beetle/semiannulus_tube.png)
+> ![Script and 3D result: a thick-walled tube built from two extruded semiannulus halves](static/doc/beetle/semiannulus_tube.png)<span class="visually-hidden">Script: reset; point in direction (90); go to x: (0) y: (0); log sprite positions in: arc clockwise radius: (50) degrees: (180); change y by (10); turn clockwise (180) degrees; arc counterclockwise radius: (40) degrees: (180); change y by (10); end log sprite positions; set (shape) scale to (0.1); repeat (2): start extruding (sprite positions); move (10) steps; stop extruding; rotate (y) by (180); end repeat.</span>
 
 This is obviously too much of a hassle if all you wanted is to generate a tube,
 but it opens the door to a completely different set of shapes that wouldn't be
 possible with a rectangular-based tube extrusion, such as this thimble:
 
-> ![](static/doc/beetle/thimble.png)
+> ![Script and 3D result: a thimble, a thick-walled tube closed by a rounded dome at one end](static/doc/beetle/thimble.png)<span class="visually-hidden">Script: reset; point in direction (90); go to x: (0) y: (0); log sprite positions in: arc clockwise radius: (50) degrees: (180); change y by (10); turn clockwise (180) degrees; arc counterclockwise radius: (40) degrees: (180); change y by (10); end log sprite positions; set (shape) scale to (0.1); start extruding (sprite positions); move (10) steps; repeat (10): rotate (y) by (-18); move (0) steps; end repeat; move (10) steps.</span>
 
 Or this smoothly bent tube:
 
-> ![](static/doc/beetle/bent_tube.png)
+> ![Script and 3D result: a thick-walled tube bent smoothly through 90 degrees](static/doc/beetle/bent_tube.png)<span class="visually-hidden">Script: The top of the script is faded out in the image; it logs the same semiannulus as the previous script. Then: set (shape) scale to (0.1); repeat (2): start extruding (sprite positions); repeat (10): move (1) steps; rotate (x) by (9); end repeat; rotate (x) by (-9); stop extruding; rotate (y) by (180); end repeat.</span>
 
 
 #### Sphere
@@ -310,7 +310,7 @@ easily.
 For example, revolving around a center point while extruding a circle will
 generate a sphere.
 
-> ![](static/doc/beetle/sphere.png)
+> ![Script and 3D result: a sphere](static/doc/beetle/sphere.png)<span class="visually-hidden">Script: reset; start extruding (circle); repeat (12): move (0) steps; rotate (y) by (15); end repeat; move (0) steps.</span>
 
 However, the internal geometry of this sphere is a bit wrong. The Beetle
 extension does its best to guess what you meant, but some 3D experts will frown
@@ -321,12 +321,12 @@ light of day.
 Both the wireframe and ghost mode toggles can help you visualize what your
 geometry really looks like.
 
-> ![](static/doc/beetle/sphere_wireframe.png)
+> ![Wireframe view of the sphere, revealing an unneeded circular face inside it](static/doc/beetle/sphere_wireframe.png)
 
 Most 3D software will take this sphere without flinching, but others will
 complain that the geometry is not correct and show it to you like it really is:
 
-> ![](static/doc/beetle/meshlab_errors.png)
+> ![The sphere in other 3D software: half of it renders dark because those facets face inside-out](static/doc/beetle/meshlab_errors.png)
 
 #### Sphere with Proper Geometry
 
@@ -334,16 +334,16 @@ If your 3D software complains, then the "proper" way to make a sphere is to
 revolve an open semicircle so that only the outer shell is generated, and with
 its facets always facing the correct way.
 
-> ![](static/doc/beetle/proper_sphere.png)
+> ![Script and 3D result: a sphere made by revolving a semicircle](static/doc/beetle/proper_sphere.png)<span class="visually-hidden">Script: reset; start extruding (semicircle); repeat (24): move (0) steps; rotate (y) by (15); end repeat; move (0) steps.</span>
 
 The geometry now looks perfectly fine in wireframe mode.
 
-> ![](static/doc/beetle/proper_sphere_wireframe.png)
+> ![Wireframe view of the new sphere: a clean outer shell with no internal faces](static/doc/beetle/proper_sphere_wireframe.png)
 
 Additionally, all 3D software renders it properly with no complaints about
 reverse facets or internal faces.
 
-> ![](static/doc/beetle/meshlab_ok.png)
+> ![The new sphere in other 3D software, evenly shaded with no errors](static/doc/beetle/meshlab_ok.png)
 
 #### Cone
 
@@ -351,12 +351,12 @@ A cone can be understood as a revolution of a triangle. You could, thus, extrude
 a triangle while turning around the Z axis and moving zero steps at each
 rotation.
 
-> ![](static/doc/beetle/cone.png)
+> ![Script and 3D result: a cone](static/doc/beetle/cone.png)<span class="visually-hidden">Script: reset; start extruding (triangle); repeat (24): move (0) steps; rotate (y) by (15); end repeat; move (0) steps.</span>
 
 However, similarly to what happened with the sphere example, the resulting shape
 will be frowned upon by some 3D software:
 
-> ![](static/doc/beetle/meshlab_errors_cone.png)
+> ![The cone in other 3D software: about half of its faces render dark because they are inside-out](static/doc/beetle/meshlab_errors_cone.png)
 
 Just like before, the culprits are some of the faces that have ended up
 inside-out.
@@ -365,13 +365,13 @@ inside-out.
 
 To get a proper cone we will have to revolve two lines forming an acute angle.
 
-> ![](static/doc/beetle/angle_revolution.png)
+> ![Diagram: two lines forming an acute angle revolve around the vertical axis, sweeping out a cone](static/doc/beetle/angle_revolution.png)
 
 This can be easily achieved by passing in a list of three points that describe
-an acute angle to the ![](static/doc/beetle/start_extruding_block.png) block. This will also let
+an acute angle to the ![start extruding](static/doc/beetle/start_extruding_block.png) block. This will also let
 us change the radius and height of the cone rather easily.
 
-> ![](static/doc/beetle/proper_cone.png)
+> ![Script and 3D result: a cone made by revolving an acute angle](static/doc/beetle/proper_cone.png)<span class="visually-hidden">Script: reset; start extruding (list (list 0 0) (list 1 0) (list 0 2)); repeat (24): move (0) steps; rotate (y) by (15); end repeat; move (0) steps.</span>
 
 A different way to think of a cone is as a circular extrusion that scales down
 into a point while being extruded.
@@ -382,7 +382,7 @@ extrusion base, as well as the scale of the movement of the beetle.
 To make a cone, you can start by extruding a 0-step circle, then setting the
 shape scale to zero, then moving as many steps as deep you want your cone to be.
 
-> ![](static/doc/beetle/scaled_cone.png)
+> ![Script and 3D result: a cone lying on its side, tapering to a point at the Beetle](static/doc/beetle/scaled_cone.png)<span class="visually-hidden">Script: start extruding (circle); move (0) steps; set (shape) scale to (0); move (1) steps.</span>
 
 ### Advanced Examples
 
@@ -392,25 +392,25 @@ A simple pine tree can be generated by revolving a 2D zigzag pattern. You can
 use the already familiar `log sprite positions` block to get a list of points
 that follow said zigzag pattern.
 
-> ![](static/doc/beetle/tree.png)
+> ![Script and 3D result: a green pine tree with ten tiers that widen toward the base](static/doc/beetle/tree.png)<span class="visually-hidden">Script: reset; go to x: (0) y: (0); point in direction (120); log sprite positions in: move (0.7) steps; for (i) = (1) to (10): move (i) steps; set x to (.5); end for; set x to (0); end log sprite positions; start extruding (sprite positions); repeat (24): move (0) steps; rotate (y) by (15); end repeat; move (0) steps.</span>
 
 A similar tree can be generated by extruding a succession of smaller and smaller
 rather flat cones. This method will also allow you to tweak the color of each
 floor independently.
 
-> ![](static/doc/beetle/tree_cones.png)
+> ![Script and 3D result: a pine tree made of stacked flat cones, each a darker green than the one above](static/doc/beetle/tree_cones.png)<span class="visually-hidden">Script: reset; set pen color to (green); start extruding (circle); set (shape) scale to (0); move (0) steps; set (shape) scale to (1); move (0.75) steps; for (i) = (2) to (10): set (shape) scale to (0.2); move (0) steps; set (shape) scale to (i); move (1) steps; change pen (brightness) by (-5); end for.</span>
 
 #### Staired Pyramid
 
 A pyramid can also be thought of in different ways. An obvious one is to stack a
 bunch of flat square boxes one on top of the other in decreasing sizes.
 
-> ![](static/doc/beetle/pyramid_sketch.png)
+> ![Hand-drawn sketch of three square boxes of decreasing size stacked into a stepped pyramid](static/doc/beetle/pyramid_sketch.png)
 
 To achieve this in the 3D Beetle extension you can again make use of the shape
 scale.
 
-> ![](static/doc/beetle/pyramid.png)
+> ![Script and 3D result: an eight-story stepped pyramid with the Beetle at the top](static/doc/beetle/pyramid.png)<span class="visually-hidden">Script: start extruding (square); set (shape) scale to (2); repeat (8): move (0) steps; move (0.2) steps; change (shape) scale by (-0.25); end repeat.</span>
 
 Notice how, for each floor, you first need to create a zero-length extrusion.
 Otherwise, your pyramid would lack any stairs.
@@ -419,7 +419,7 @@ Another way to think of a pyramid is as a four-stepped revolution of a
 stairwell. For each corner, the Beetle needs to rotate 90º and set an extrusion
 step by moving zero steps.
 
-> ![](static/doc/beetle/crude_stairwell_pyramid.png)
+> ![Script and 3D result: an orange three-story stepped pyramid](static/doc/beetle/crude_stairwell_pyramid.png)<span class="visually-hidden">Script: start extruding (list (list 0 3) (list 1 3) (list 1 2) (list 2 2) (list 2 1) (list 3 1) (list 3 0)); repeat (4): rotate (y) by (90); move (0) steps; end repeat.</span>
 
 Of course, listing all the points for the stairwell by hand is going to be a
 very tedious job if you want the pyramid to have any more floors.
@@ -436,24 +436,24 @@ the shape if you don't want to end up with unwanted internal faces, while it's
 also important to add a horizontal line at the bottom if you want the pyramid to
 have a bottom face.
 
-> ![](static/doc/beetle/stair_turtle.png)
+> ![Snap! script and stage drawing: a sprite draws a ten-step staircase profile, then a straight line back along the bottom](static/doc/beetle/stair_turtle.png)<span class="visually-hidden">Script: clear; pen up; point in direction (90); go to x: (0) y: (0); pen down; repeat (10): move (10) steps; turn clockwise (90) degrees; move (10) steps; turn counterclockwise (90) degrees; end repeat; turn counterclockwise (180) degrees; move (100) steps.</span>
 
 Now you don't need the pen code anymore. You can just wrap the movement code in
 a `log sprite positions` block and start extruding that shape.  While you're at
 it, you can scale it down else you end up with a real-sized pyramid!
 
-> ![](static/doc/beetle/stairwell_base.png)
+> ![Script and 3D view: the staircase profile shown as the extrusion base outline](static/doc/beetle/stairwell_base.png)<span class="visually-hidden">Script: point in direction (90); go to x: (0) y: (0); log sprite positions in: repeat (10): move (10) steps; turn clockwise (90) degrees; move (10) steps; turn counterclockwise (90) degrees; end repeat; turn counterclockwise (180) degrees; move (100) steps; end log sprite positions; set (shape) scale to (0.1); start extruding (sprite positions).</span>
 
 The same code from before will now generate a ten-story pyramid.
 
-> ![](static/doc/beetle/ten_story_pyramid.png)
+> ![Script and 3D result: a ten-story stepped pyramid](static/doc/beetle/ten_story_pyramid.png)<span class="visually-hidden">Script: repeat (4): rotate (y) by (90); move (0) steps; end repeat.</span>
 
 #### Snail Shell
 
 This is a classic example brought straight from Beetle Blocks. You begin by
 making a torus, or a doughnut, with a circular extrusion.
 
-> ![](static/doc/beetle/torus.png)
+> ![Script and 3D result: a purple torus, or doughnut](static/doc/beetle/torus.png)<span class="visually-hidden">Script: start extruding (circle); repeat (24): rotate (y) by (15); move (0.5) steps; end repeat; stop extruding.</span>
 
 Wrapping the torus in another loop that rotates around another axis will create
 a doubly looped shape. Note that this operation can get rather slow on some
@@ -462,59 +462,59 @@ browsers.
 If you perform the secondary rotation on the y axis (up/down, or pitch) you will
 end up with a sort of yarn ball.
 
-> ![](static/doc/beetle/yarn_ball.png)
+> ![Script and 3D result: a ball made of overlapping toruses, like a ball of yarn](static/doc/beetle/yarn_ball.png)<span class="visually-hidden">Script: repeat (24): start extruding (circle); repeat (24): rotate (y) by (15); move (0.5) steps; end repeat; stop extruding; rotate (x) by (15); end repeat.</span>
 
 But performing the secondary rotation on the x axis
 (clockwise/counter-clockwise, or roll) will yield a torus of toruses.
 
-> ![](static/doc/beetle/supertorus.png)
+> ![Script and 3D result: a ring of toruses arranged around a center, a torus of toruses](static/doc/beetle/supertorus.png)<span class="visually-hidden">Script: The left edge of the script is cropped in the image. repeat (24): start extruding (circle); repeat (24): rotate (y) by (15); move (0.5) steps; end repeat; stop extruding; rotate (z) by (15); end repeat.</span>
 
 If you now increase the scale of both movement and shape by a little factor
 after each inner torus, you'll end up with a shape resembling a snail shell.
 
-> ![](static/doc/beetle/snail.png)
+> ![Script and 3D result: a spiral of steadily growing toruses, resembling a snail shell](static/doc/beetle/snail.png)<span class="visually-hidden">Script: repeat (24): start extruding (circle); repeat (24): rotate (y) by (15); move (0.5) steps; end repeat; stop extruding; change (shape) scale by (0.1); change (movement) scale by (0.1); rotate (z) by (15); end repeat.</span>
 
-> ![](static/doc/beetle/printing_snail.png)
+> ![Photo of the snail shell being 3D printed in white plastic, standing on support structures](static/doc/beetle/printing_snail.png)
 
 Of course, nothing stops you from making it more pleasing to the eye by playing
 a little bit with the pen color.
 
-> ![](static/doc/beetle/color_snail.png)
+> ![Script and 3D result: the snail shell shading from red through orange to yellow](static/doc/beetle/color_snail.png)<span class="visually-hidden">Script: set pen color to (red); repeat (24): start extruding (circle); repeat (24): rotate (y) by (15); move (0.5) steps; end repeat; change pen (hue) by (1); stop extruding; change (shape) scale by (0.1); change (movement) scale by (0.1); rotate (z) by (15); end repeat.</span>
 
 ## All Blocks Described
 
-| | |
+| <span class="visually-hidden">Block</span> | <span class="visually-hidden">Description</span> |
 |--|--|
-| ![](static/doc/beetle/blocks/reset.png) | Erases all 3D geometry and takes the Beetle back to its original position and orientation. It also erases the position and rotation stack (see push/pop position blocks). It does keep the current Beetle color. |
-| ![](static/doc/beetle/blocks/go_home.png) | Takes the Beetle back to its original position and orientation. |
+| ![reset block](static/doc/beetle/blocks/reset.png) | Erases all 3D geometry and takes the Beetle back to its original position and orientation. It also erases the position and rotation stack (see push/pop position blocks). It does keep the current Beetle color. |
+| ![go home block](static/doc/beetle/blocks/go_home.png) | Takes the Beetle back to its original position and orientation. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/move.png) | Moves the Beetle the specified number of steps forward. A Beetle step equals one millimeter. Beetles are small! |
+| ![move (1) steps block](static/doc/beetle/blocks/move.png) | Moves the Beetle the specified number of steps forward. A Beetle step equals one millimeter. Beetles are small! |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/goto.png) | Moves the Beetle to an exact position in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
-| ![](static/doc/beetle/blocks/set_position.png) | Sets the Beetle's position in the specified axis, relative to the origin, to the specified value. |
-| ![](static/doc/beetle/blocks/change_absolute_position.png) | Changes the Beetle's position in the specified axis, relative to the origin, by the specified amount. |
-| ![](static/doc/beetle/blocks/change_relative_position.png) | Changes the Beetle's position in the specified axis, relative to its current position and rotation, by the specified amount. |
-| ![](static/doc/beetle/blocks/position.png) | Reports the Beetle's current absolute position (relative to the origin) in the specified axis. |
+| ![go to (list) block](static/doc/beetle/blocks/goto.png) | Moves the Beetle to an exact position in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
+| ![set (x) position to (3) block](static/doc/beetle/blocks/set_position.png) | Sets the Beetle's position in the specified axis, relative to the origin, to the specified value. |
+| ![change absolute (x) by (2) block](static/doc/beetle/blocks/change_absolute_position.png) | Changes the Beetle's position in the specified axis, relative to the origin, by the specified amount. |
+| ![change relative (y) by (2) block](static/doc/beetle/blocks/change_relative_position.png) | Changes the Beetle's position in the specified axis, relative to its current position and rotation, by the specified amount. |
+| ![(x) position reporter block](static/doc/beetle/blocks/position.png) | Reports the Beetle's current absolute position (relative to the origin) in the specified axis. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/rotate.png) | Rotates the Beetle around the specified axis by the specified amount of degrees (0-360). |
-| ![](static/doc/beetle/blocks/set_rotation.png) | Sets the Beetle's rotation relative to the specified axis to the specified value. |
-| ![](static/doc/beetle/blocks/point_to.png) | Gets the Beetle to look straight towards a point in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
-| ![](static/doc/beetle/blocks/rotation.png) | Reports the Beetle's current rotation relative to the specified axis. |
+| ![rotate (z) by (15) block](static/doc/beetle/blocks/rotate.png) | Rotates the Beetle around the specified axis by the specified amount of degrees (0-360). |
+| ![set (z) rotation to (45) block](static/doc/beetle/blocks/set_rotation.png) | Sets the Beetle's rotation relative to the specified axis to the specified value. |
+| ![point to (list) block](static/doc/beetle/blocks/point_to.png) | Gets the Beetle to look straight towards a point in 3D space. Takes a 3-element list in the form `(x y z)` as an input. |
+| ![(z) rotation reporter block](static/doc/beetle/blocks/rotation.png) | Reports the Beetle's current rotation relative to the specified axis. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/start_extruding.png) | Starts leaving a trail in the specified shape. Also accepts a list of 2D points in the form `(( x1 y1 ) (x2 y2) (x3 y3) ... )` as a base shape, such that it describes a curve or closed polygon. The Beetle will consider the list to describe a closed polygon when the first and last points are the same. The `sprite positions` menu options needs to be used in conjunction with the `log sprite positions` block. |
-| ![](static/doc/beetle/blocks/stop_extruding.png) | Stops leaving a trail. |
+| ![start extruding (circle) block](static/doc/beetle/blocks/start_extruding.png) | Starts leaving a trail in the specified shape. Also accepts a list of 2D points in the form `(( x1 y1 ) (x2 y2) (x3 y3) ... )` as a base shape, such that it describes a curve or closed polygon. The Beetle will consider the list to describe a closed polygon when the first and last points are the same. The `sprite positions` menu options needs to be used in conjunction with the `log sprite positions` block. |
+| ![stop extruding block](static/doc/beetle/blocks/stop_extruding.png) | Stops leaving a trail. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/log_sprite_positions.png) | Records all positions visited by a regular Snap<em>!</em> sprite while running the blocks inside so that they can be extruded later by the Beetle. To extrude the logged positions, select `sprite positions` from the dropdown menu in the `start extruding` block. |
+| ![log sprite positions in C-shaped block](static/doc/beetle/blocks/log_sprite_positions.png) | Records all positions visited by a regular Snap<em>!</em> sprite while running the blocks inside so that they can be extruded later by the Beetle. To extrude the logged positions, select `sprite positions` from the dropdown menu in the `start extruding` block. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/shape_points.png) | Returns a list of all points that make up the current extrusion base. |
+| ![shape points reporter block](static/doc/beetle/blocks/shape_points.png) | Returns a list of all points that make up the current extrusion base. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/set_shape_offset.png) | Offsets the extrusion center by amounts specified by the provided two-item list. The first item in the list represents the horizontal offset, and the second one represents the vertical offset. |
-| ![](static/doc/beetle/blocks/set_scale.png) | Sets the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, to the specified value. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
-| ![](static/doc/beetle/blocks/change_scale.png) | Changes the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, by the specified amount. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
-| ![](static/doc/beetle/blocks/scale.png) | Reports the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection. |
+| ![set shape offset to (list) block](static/doc/beetle/blocks/set_shape_offset.png) | Offsets the extrusion center by amounts specified by the provided two-item list. The first item in the list represents the horizontal offset, and the second one represents the vertical offset. |
+| ![set (shape) scale to (1) block](static/doc/beetle/blocks/set_scale.png) | Sets the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, to the specified value. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
+| ![change (shape) scale by (0.5) block](static/doc/beetle/blocks/change_scale.png) | Changes the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection, by the specified amount. When *shape* is selected, if provided with a list of two numbers, the first one will affect the horizontal scale and the second one will affect the vertical scale of the shape. |
+| ![(shape) scale reporter block](static/doc/beetle/blocks/scale.png) | Reports the scale (multiplier) of the extrusion trail section, or the scale of the Beetle's movements, depending on the selection. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/push_position.png) | Stores the current Beetle position and rotation, so that it can be revisited later. |
-| ![](static/doc/beetle/blocks/pop_position.png) | Takes the Beetle back to the last stored position and rotation. |
+| ![push position block](static/doc/beetle/blocks/push_position.png) | Stores the current Beetle position and rotation, so that it can be revisited later. |
+| ![pop position block](static/doc/beetle/blocks/pop_position.png) | Takes the Beetle back to the last stored position and rotation. |
 | | &nbsp; |
-| ![](static/doc/beetle/blocks/beetle_view.png) | Reports a picture of what the Beetle is seeing from its current position and rotation. |
+| ![beetle view reporter block](static/doc/beetle/blocks/beetle_view.png) | Reports a picture of what the Beetle is seeing from its current position and rotation. |
 
