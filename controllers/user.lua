@@ -625,8 +625,8 @@ UserController = {
         -- it up again or " foo" would slip past the check for "foo".
         self.queried_user = Users:find({ username = self.params.username })
         validate.assert_valid(self.params, {
-            { 'username', exists = true, min_length = 4,
-                max_length = 200 },
+            -- The model's username check enforces the maximum length.
+            { 'username', exists = true, min_length = 4 },
             { 'password', exists = true,
                 min_length = Users.MIN_PASSWORD_LENGTH },
             { 'email', exists = true, min_length = 5 }
@@ -680,7 +680,7 @@ UserController = {
             user.username = (username_rules.clean(user.username) or ''):lower()
             -- Ensure necessary columns are present. (partial User validation.)
             validate.assert_valid(user, {
-                { 'username', exists = true, min_length = 4, max_length = 200 },
+                { 'username', exists = true, min_length = 4 },
                 { 'password', exists = true,
                     min_length = Users.MIN_PASSWORD_LENGTH }
             })
