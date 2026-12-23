@@ -145,7 +145,126 @@ function setupCollectionEditorControls (collection, editorsElement) {
     }
 };
 
-function toggleFullScreen () {
+// Keep the Snap! viewer from taking keyboard focus unless the user sends it
+// there (click, tap, Tab, or a pointer click on a player button).
+
+var viewerFocusAllowedUntil = 0;
+
+function guardViewerFocus (iframe) {
+    var lastFocused = null;
+
+    document.addEventListener('focusin', event => {
+        if (event.target !== iframe) { lastFocused = event.target; }
+    });
+
+    function protect () {
+        var viewer, proto, focus;
+        try {
+            viewer = iframe.contentWindow;
+            proto = viewer.HTMLElement.prototype;
+        } catch (err) {
+            return;
+        }
+        // The window can outlive the iframe's first, blank document.
+        if (!proto.focus.isGuarded) {
+            function userActed () { viewer.lastUserAction = Date.now(); }
+            ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(
+                name => viewer.addEventListener(name, userActed, true)
+            );
+
+            // Let Tab leave the viewer, unless Snap! is editing text.
+            viewer.addEventListener('keydown', event => {
+                var world = viewer.world;
+                if (event.key !== 'Tab' || event.ctrlKey || event.metaKey ||
+                        event.altKey) {
+                    return;
+                }
+                if (world && world.cursor) { return; }
+                event.stopPropagation();
+            }, true);
+
+            // Ignore script-driven focus the user didn't ask for.
+            focus = proto.focus;
+            proto.focus = function () {
+                var now = Date.now();
+                if (viewer.document.hasFocus() ||
+                        now - (viewer.lastUserAction || 0) < 1000 ||
+                        now < viewerFocusAllowedUntil) {
+                    return focus.apply(this, arguments);
+                }
+            };
+            proto.focus.isGuarded = true;
+        }
+        if (viewer.document.isFocusGuarded) { return; }
+        viewer.document.isFocusGuarded = true;
+
+        // TODO: Remove the autofocus and label fixes below once the next
+        // Snap! release is deployed (Snap! then handles both itself).
+        function giveBack (element) {
+            if (viewer.document.activeElement !== element ||
+                    !viewer.document.hasFocus() ||
+                    viewer.lastUserAction ||
+                    Date.now() < viewerFocusAllowedUntil) {
+                return;
+            }
+            element.blur();
+            if (lastFocused && lastFocused.isConnected) {
+                lastFocused.focus({ preventScroll: true });
+            } else {
+                iframe.blur();
+            }
+        };
+        function noAutofocus (element) {
+            var hadFocus = viewer.document.hasFocus();
+            element.removeAttribute('autofocus');
+            if (!hadFocus) {
+                giveBack(element);
+                setTimeout(() => giveBack(element), 100);
+            }
+        };
+        viewer.document.querySelectorAll('[autofocus]').forEach(noAutofocus);
+
+        function oneTabStop () {
+            var keyboard = viewer.document.getElementById('morphic_keyboard');
+            if (keyboard && !keyboard.hasAttribute('aria-label')) {
+                keyboard.setAttribute('aria-label',
+                    'Snap! project keyboard input. Press Tab to leave.');
+            }
+            viewer.document.querySelectorAll('canvas[tabindex]').forEach(
+                canvas => canvas.setAttribute('tabindex', '-1')
+            );
+        };
+        oneTabStop();
+        new viewer.MutationObserver(mutations => {
+            mutations.forEach(mutation => {
+                mutation.addedNodes.forEach(node => {
+                    if (node.nodeType !== 1) { return; }
+                    if (node.hasAttribute('autofocus')) { noAutofocus(node); }
+                    node.querySelectorAll('[autofocus]').forEach(noAutofocus);
+                });
+            });
+            oneTabStop();
+        }).observe(viewer.document.documentElement, {
+            childList: true, subtree: true
+        });
+    };
+
+    iframe.addEventListener('load', protect);
+    if (iframe.contentDocument &&
+            iframe.contentDocument.readyState === 'complete') {
+        protect();
+    }
+};
+
+// Only pointer clicks (event.detail > 0) move focus to the stage.
+function focusViewer (world, event) {
+    if (event && event.detail > 0) {
+        viewerFocusAllowedUntil = Date.now() + 1000;
+        world.worldCanvas.focus();
+    }
+};
+
+function toggleFullScreen (event) {
     var container = document.querySelector('.js-embed-container'),
         iframe = document.querySelector('.embed iframe'),
         world = iframe.contentWindow.world;
@@ -159,7 +278,7 @@ function toggleFullScreen () {
         document.body.parentElement.style.overflow = 'hidden';
         document.body.style.overflow = 'hidden';
     }
-    world.worldCanvas.focus();
+    focusViewer(world, event);
 };
 
 function runProject (event) {
@@ -176,18 +295,25 @@ function runProject (event) {
             ide.embedPlayButton.destroy();
         }
     }
-    world.worldCanvas.focus();
+    focusViewer(world, event);
     refreshFlagButton(ide);
     refreshPauseButton(ide);
     refreshStopButton(ide);
+};
+
+function setControlLabel (icon, label) {
+    var button = icon.closest('button');
+    if (button) { button.setAttribute('aria-label', label); }
 };
 
 function refreshFlagButton (ide) {
     var button = document.querySelector('.start-button');
     if (ide.stage.isFastTracked) {
         button.classList.replace('fa-flag', 'fa-bolt');
+        setControlLabel(button, 'start project (turbo mode is on)');
     } else {
         button.classList.replace('fa-bolt', 'fa-flag');
+        setControlLabel(button, 'start project');
     }
 };
 
@@ -201,10 +327,14 @@ function togglePauseProject () {
 
 function refreshPauseButton (ide) {
     var button = document.querySelector('.pause-button');
+    // Embeds can be made without a pause button.
+    if (!button) { return; }
     if (ide.stage.threads.isPaused()) {
         button.classList.replace('fa-pause', 'fa-play');
+        setControlLabel(button, 'resume project');
     } else {
         button.classList.replace('fa-play', 'fa-pause');
+        setControlLabel(button, 'pause project');
     }
 };
 

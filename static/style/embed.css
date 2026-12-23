@@ -24,6 +24,25 @@ iframe {
     cursor: pointer;
 }
 
+/* The flag, pause and stop buttons: real buttons that look like bare icons. */
+.controlbar .control {
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+}
+
+.controlbar .control:focus-visible,
+.controlbar a:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+    border-radius: 2px;
+}
+
 .title {
     position: absolute !important;
     left: 0.5em;
