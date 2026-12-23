@@ -7,7 +7,8 @@
     "vendor": "make vendor",
     "vendor-bootstrap": "make vendor-bootstrap",
     "vendor-fontawesome": "make vendor-fontawesome",
-    "vendor-filesaver": "make vendor-filesaver"
+    "vendor-filesaver": "make vendor-filesaver",
+    "vendor-papaparse": "make vendor-papaparse"
   },
   "repository": {
     "type": "git",
@@ -23,7 +24,8 @@
     "@fortawesome/fontawesome-free": "^6.6.0",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.8",
-    "file-saver": "^2.0.5"
+    "file-saver": "^2.0.5",
+    "papaparse": "^5.7.2"
   },
   "devDependencies": {
     "maildev": "^3.0.0",
