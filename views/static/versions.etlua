@@ -7,13 +7,22 @@
 <p>The current version of Snap<em>!</em> is <strong>Version 12</strong>, which was released in May 2026.</p>
 
 <p>
-Please note that earlier versions may not be able to access the Snap! Cloud. The latest version is always available at <a href="https://snap.berkeley.edu/snap/">https://snap.berkeley.edu/snap/</a>. You can find the immediate previous version at <a href="https://snap.berkeley.edu/versions/previous">https://snap.berkeley.edu/versions/previous</a>. If you are looking for a specific version, you can find it below. You can also find the source code for each version, including all intermediate versions, on <a href="https://github.com/jmoenig/snap/releases">GitHub Releases</a>.
+The latest version is always available at <a href="https://snap.berkeley.edu/snap/">https://snap.berkeley.edu/snap/</a>. You can find the immediate previous version at <a href="https://snap.berkeley.edu/versions/previous">https://snap.berkeley.edu/versions/previous</a>. If you are looking for a specific version, you can find it below. You can also find the source code for each version, including all intermediate versions, on <a href="https://github.com/jmoenig/snap/releases">GitHub Releases</a>.
 </p>
 
+<p>
+Earlier versions no longer receive fixes, so they are hosted on a separate site, <a href="https://versions.snap.berkeley.edu/">versions.snap.berkeley.edu</a>. They cannot sign in to the Snap<em>!</em> Cloud or open projects from it. To use a cloud project in an earlier version, export it from the current version and import the file.
+</p>
+
+<%
+-- Update `current` with each major release. See docs/DEPLOYMENT.md.
+local current = 12
+%>
 <ul>
-  <% for v = 4, 12 do %>
+  <li><a href="/snap/">Version <%= current %></a> (current)</li>
+  <% for v = current - 1, 4, -1 do %>
     <li>
-      <a href="/versions/v<%= v %>">Version <%= v %></a>
+      <a href="https://versions.snap.berkeley.edu/v<%= v %>/">Version <%= v %></a>
     </li>
   <% end %>
 </ul>
