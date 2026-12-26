@@ -1,28 +1,60 @@
-<% content_for('title', 'Snap! Versions') %>
+<% -- Update `current` with each major release. %>
+<% local current = 12 %>
+
+<% content_for('title', 'Snap! Versions' ) %>
 
 <h1>Snap<em>!</em> Versions</h1>
 
-<p>Here you can find links to all major versions of Snap<em>!</em> that are available. For each major version, we keep the most recent minor revision available.</p>
+<p>Here you can find links to all major versions of Snap<em>!</em>. For each
+  major version, we keep the most recent minor revision available.</p>
 
-<p>The current version of Snap<em>!</em> is <strong>Version 12</strong>, which was released in May 2026.</p>
+<p>The current version of Snap<em>!</em> is <strong>Version <%= current %></strong>, which was released in May 2026.</p>
 
 <p>
-The latest version is always available at <a href="https://snap.berkeley.edu/snap/">https://snap.berkeley.edu/snap/</a>. You can find the immediate previous version at <a href="https://snap.berkeley.edu/versions/previous">https://snap.berkeley.edu/versions/previous</a>. If you are looking for a specific version, you can find it below. You can also find the source code for each version, including all intermediate versions, on <a href="https://github.com/jmoenig/snap/releases">GitHub Releases</a>.
+  The latest version is always available at <a
+    href="https://snap.berkeley.edu/snap/">https://snap.berkeley.edu/snap/</a>. You can find the immediate previous version at <a href="https://versions.snap.berkeley.edu/previous">
+    https://versions.snap.berkeley.edu/previous</a>. If you are looking for a specific version,
+    you can find it below. You can also find the source code for each version,
+    including all intermediate versions, on <a
+    href="https://github.com/jmoenig/snap/releases">GitHub Releases</a>.
 </p>
 
 <p>
-Earlier versions no longer receive fixes, so they are hosted on a separate site, <a href="https://versions.snap.berkeley.edu/">versions.snap.berkeley.edu</a>. They cannot sign in to the Snap<em>!</em> Cloud or open projects from it. To use a cloud project in an earlier version, export it from the current version and import the file.
+  Earlier versions no longer receive fixes, and they cannot sign in to the Snap<em>!</em> Cloud or
+  open projects from it. These versions are hosted at <a
+  href="https://versions.snap.berkeley.edu/">versions.snap.berkeley.edu</a>. To use a cloud project in an earlier version, export it from the <a href="/snap/">current version</a> and import the file.
 </p>
 
-<%
--- Update `current` with each major release. See docs/DEPLOYMENT.md.
-local current = 12
-%>
 <ul>
   <li><a href="/snap/">Version <%= current %></a> (current)</li>
-  <% for v = current - 1, 4, -1 do %>
-    <li>
-      <a href="https://versions.snap.berkeley.edu/v<%= v %>/">Version <%= v %></a>
-    </li>
-  <% end %>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v4.0/">Version 4.0</a>,
+        the very first release on May 1, 2015
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v4/">Version 4.2.2.9, released November 29, 2018</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v5/">Version 5.4.5, released January 28, 2020</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v6/">Version 6.9.2, released August 24, 2021</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v7/">Version 7.3.1, released March 16, 2022</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v8/">Version 8.2.3, released March 13, 2023</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v9/">Version 9.2.18, released June 4, 2024</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v10/">Version 10.7.2, released May 5, 2025</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v11/">Version 11.0.8, released October 23, 2025</a>
+  </li>
 </ul>
+
+<h2>What happened to Snap<em>!</em> 1, 2, or 3?</h2>
