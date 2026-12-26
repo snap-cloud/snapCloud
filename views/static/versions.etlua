@@ -57,7 +57,7 @@
   <li><a href="/snap/">Version <%= current %></a> (current)</li>
 </ul>
 
-<h2>What happened to Snap<em>!</em> 1, 2, or 3?</h2>
+<h2>What happened to earlier versions of Snap<em>!</em>?</h2>
 
 <p>
   Before version 4.0, Snap<em>!</em> was officially known as BYOB, <em>Build Your Own Blocks</em>.
