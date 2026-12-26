@@ -26,35 +26,42 @@
 </p>
 
 <ul>
-  <li><a href="/snap/">Version <%= current %></a> (current)</li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v4.0/">Version 4.0</a>,
+      <a href="https://versions.snap.berkeley.edu/v4.0/" target="_blank">Version 4.0</a>,
         the very first release on May 1, 2015
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v4/">Version 4.2.2.9, released November 29, 2018</a>
+      <a href="https://versions.snap.berkeley.edu/v4/" target="_blank">Version 4.2.2.9</a>, released November 29, 2018
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v5/">Version 5.4.5, released January 28, 2020</a>
+      <a href="https://versions.snap.berkeley.edu/v5/" target="_blank">Version 5.4.5</a>, released January 28, 2020
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v6/">Version 6.9.2, released August 24, 2021</a>
+      <a href="https://versions.snap.berkeley.edu/v6/" target="_blank">Version 6.9.2</a>, released August 24, 2021
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v7/">Version 7.3.1, released March 16, 2022</a>
+      <a href="https://versions.snap.berkeley.edu/v7/" target="_blank">Version 7.3.1</a>, released March 16, 2022
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v8/">Version 8.2.3, released March 13, 2023</a>
+      <a href="https://versions.snap.berkeley.edu/v8/" target="_blank">Version 8.2.3</a>, released March 13, 2023
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v9/">Version 9.2.18, released June 4, 2024</a>
+      <a href="https://versions.snap.berkeley.edu/v9/" target="_blank">Version 9.2.18</a>, released June 4, 2024
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v10/">Version 10.7.2, released May 5, 2025</a>
+      <a href="https://versions.snap.berkeley.edu/v10/" target="_blank">Version 10.7.2</a>, released May 5, 2025</a>
   </li>
   <li>
-      <a href="https://versions.snap.berkeley.edu/v11/">Version 11.0.8, released October 23, 2025</a>
+      <a href="https://versions.snap.berkeley.edu/v11/" target="_blank">Version 11.0.8</a>, released October 23, 2025
   </li>
+  <li><a href="/snap/">Version <%= current %></a> (current)</li>
 </ul>
 
 <h2>What happened to Snap<em>!</em> 1, 2, or 3?</h2>
+
+<p>
+  Before version 4.0, Snap<em>!</em> was officially known as BYOB, <em>Build Your Own Blocks</em>.
+  BYOB was a desktop application, based on Scratch version 1.4. Some information is available on the <a href="/old_site/">archived BYOB website</a>. Some versions of BYOB might be able to run in
+  the browser via the unofficial Scratch archive at <a href="https://archive.glitch.pizza"
+  target="_blank">archive.glitch.pizza</a>.
+</p>
