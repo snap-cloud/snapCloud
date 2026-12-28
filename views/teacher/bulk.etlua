@@ -1,4 +1,4 @@
-<script src="/static/js/papaparse.min.js"></script>
+<script src="/static/vendor/js/papaparse.min.js?v5.7.2"></script>
 
 <h1><%- locale.get('bulk_tile') %></h1>
 

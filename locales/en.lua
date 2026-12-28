@@ -24,6 +24,7 @@ local locale = {
     -- Top navigation bar
     -- ==================
     -- Buttons
+    skip_to_main = "Skip to Main Content",
     run_snap = "Run Snap@1", -- @1 becomes an italic exclamation mark (!)
     explore = "Explore",
     forum = "Forum",
