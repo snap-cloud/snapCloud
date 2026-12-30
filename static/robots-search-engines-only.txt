@@ -1,0 +1,13 @@
+# Served on a secondary domain that search engines already list.
+# The site lives at https://snap.berkeley.edu and every page here names its
+# address there as canonical. Search engines may fetch pages to learn that;
+# nobody else should crawl this copy.
+User-agent: Googlebot
+User-agent: Bingbot
+Disallow: /api/
+Allow: /project/*/users/*
+Disallow: /project/
+Allow: /project?*
+
+User-agent: *
+Disallow: /

@@ -19,9 +19,9 @@ sourceDir=/home/$USER/lets-encrypt/live/
 destDir=$REPO_DIR/certs/
 
 if [ "$LAPIS_ENVIRONMENT" = 'production' ]; then
-    domains='snap.berkeley.edu extensions.snap.berkeley.edu snap-cloud.cs10.org'
+    domains='snap.berkeley.edu extensions.snap.berkeley.edu snap-cloud.cs10.org snapblocks.app'
 else
-    domains='staging.snap.berkeley.edu snap-staging.cs10.org'
+    domains='staging.snap.berkeley.edu snap-staging.cs10.org staging.snapblocks.app'
 fi
 
 for domain in $domains; do
