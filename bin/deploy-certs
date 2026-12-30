@@ -13,19 +13,14 @@ curl -XPOST https://hooks.slack.com/workflows/T02BLN36L/A01PUMAEUPR/344588914394
  -H 'Content-Type: application/json' \
  -d "{\"message\":\"Running cert deployment for $LAPIS_ENVIRONMENT\"}"
 
+# Copy every certificate this server has in lets-encrypt/live/, so a new
+# hostname needs no change here: issue its certificate and it is picked up.
 # MUST USE -L. LetsEncrypt uses symlinks
-# TODO: Clean this up... use $RENEWED_DOMAINS?
 sourceDir=/home/$USER/lets-encrypt/live/
 destDir=$REPO_DIR/certs/
 
-if [ "$LAPIS_ENVIRONMENT" = 'production' ]; then
-    domains='snap.berkeley.edu extensions.snap.berkeley.edu snap-cloud.cs10.org snapblocks.app'
-else
-    domains='staging.snap.berkeley.edu snap-staging.cs10.org staging.snapblocks.app'
-fi
-
-for domain in $domains; do
-    cp -r -u --verbose -L ${sourceDir}${domain} $destDir;
+for dir in ${sourceDir}*/; do
+    cp -r -u --verbose -L "${dir%/}" $destDir;
 done
 
 # cp -L writes the private keys with default permissions; keep them private.
