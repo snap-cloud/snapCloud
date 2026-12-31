@@ -176,7 +176,6 @@ local ActiveProjects = Model:extend('active_projects', {
         return result
     end,
     url_for = function (self, purpose, dev_version)
-        -- A path, so the viewer frame stays on the page's own origin.
         local base =
             (dev_version and '/versions/dev/' or '/snap/') .. 'snap.html'
         local urls = {
