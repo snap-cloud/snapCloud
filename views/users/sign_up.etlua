@@ -198,7 +198,7 @@
       errorMessage => {
         alert(
             serverMessageHtml(errorMessage),
-            { title: localizer.localize('Error') }
+            { title: localizer.localize('Error'), error: true }
         )
       }
     );

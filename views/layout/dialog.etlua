@@ -59,7 +59,12 @@ var Dialog = {
 //   cancelText HTML string, replaces the localized "Cancel"
 //   showCancel whether the dialog has a cancel button
 //   static     if true, clicking outside the dialog doesn't dismiss it
-//   role       ARIA role, defaults to "dialog"
+//   describe   if true, the body is the dialog's description, so a screen
+//              reader reads the message when the dialog opens. For short
+//              messages (alert, confirm), not for forms.
+//   urgent     if true, the dialog is an "alertdialog": something went
+//              wrong, or the action can't be undone. Everything else is a
+//              plain dialog, also most alerts, which are routine notices.
 //   onAccept   called with the dialog element as `this` when the user accepts
 //   onCancel   called when the dialog is dismissed in any other way
 //   onOpen     called once the dialog contents are in the page
@@ -87,6 +92,10 @@ Dialog.build = function (options) {
     // Titles are always plain text, so no caller has to escape one.
     title.textContent = options.title || '';
     element.setAttribute('aria-labelledby', title.id);
+    if (options.describe) {
+        body.id = 'dialog-body-' + Dialog.count;
+        element.setAttribute('aria-describedby', body.id);
+    }
 
     if (options.body instanceof Node) {
         body.appendChild(options.body);
@@ -169,9 +178,9 @@ Dialog.show = function (options) {
 
     element.addEventListener('shown.bs.modal', function () {
         shown = true;
-        // Bootstrap sets role="dialog" every time it shows a modal, so ours
-        // (alertdialog, for alerts) can only be set afterwards.
-        if (options.role) { element.setAttribute('role', options.role); }
+        // Bootstrap sets role="dialog" every time it shows a modal, so
+        // another role can only be set afterwards.
+        if (options.urgent) { element.setAttribute('role', 'alertdialog'); }
         var target = options.focus ||
             (options.danger && element.querySelector('.button-cancel')) ||
             element.querySelector(
@@ -195,7 +204,8 @@ Dialog.show = function (options) {
 };
 
 // alert(html, [options], [onClose])
-// options: { title: text, button: html }
+// options: { title: text, button: html, error: boolean }
+// Set error when the alert reports that something went wrong.
 // onClose runs however the alert is dismissed.
 window.alert = function (html, options, onClose) {
     if (typeof options == 'function') {
@@ -212,7 +222,8 @@ window.alert = function (html, options, onClose) {
         title: options.title || Dialog.template.dataset.alertTitle,
         body: html,
         okText: options.button,
-        role: 'alertdialog',
+        describe: true,
+        urgent: !!options.error,
         onAccept: closed,
         onCancel: closed
     });
@@ -245,6 +256,8 @@ window.confirm = function (html, onSuccess, options) {
         cancelText: text(options.cancel),
         danger: !!options.danger,
         warning: !!options.warning,
+        describe: true,
+        urgent: !!options.danger,
         showCancel: true,
         static: true,
         onAccept: function () {
