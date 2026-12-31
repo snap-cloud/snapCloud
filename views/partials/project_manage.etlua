@@ -131,7 +131,7 @@ setupConfirmationButtons();
 <% if is_users_project or is_moderator then %>
 function markAsRemix () {
     prompt(
-        '<%= locale.get('mark_as_remix_prompt') %>',
+        <%- util.js_string(locale.get('mark_as_remix_prompt')) %>,
         input => {
             var url = new URL(input);
             cloud.post(
