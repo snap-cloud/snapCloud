@@ -29,7 +29,7 @@
             confirm(
                 'Do you wish to unban ' + ip + '?',
                 () => { cloud.delete('/banned_ip/' + ip ); },
-                { done: '<%- locale.get('unban') %>', warning: true }
+                { done: <%- util.js_string(locale.get('unban')) %>, warning: true }
             );
         };
     </script>

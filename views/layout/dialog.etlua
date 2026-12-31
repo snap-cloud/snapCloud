@@ -87,7 +87,6 @@ Dialog.build = function (options) {
     // Titles are always plain text, so no caller has to escape one.
     title.textContent = options.title || '';
     element.setAttribute('aria-labelledby', title.id);
-    if (options.role) { element.setAttribute('role', options.role); }
 
     if (options.body instanceof Node) {
         body.appendChild(options.body);
@@ -120,7 +119,8 @@ Dialog.show = function (options) {
             element,
             { backdrop: options.static ? 'static' : true }
         ),
-        finished = false;
+        finished = false,
+        shown = false;
 
     // Runs the right callback, exactly once, however the dialog was closed.
     function finish (accepted) {
@@ -132,6 +132,13 @@ Dialog.show = function (options) {
 
     function accept () {
         if (finished) { return; }
+        // Bootstrap ignores hide() while the dialog is still fading in. Acting
+        // now would run the callback and leave the dialog on screen with a
+        // dead button, so wait until it is fully shown.
+        if (!shown) {
+            element.addEventListener('shown.bs.modal', accept, { once: true });
+            return;
+        }
         try {
             finish(true);
         } finally {
@@ -161,6 +168,10 @@ Dialog.show = function (options) {
     element.addEventListener('hide.bs.modal', function () { finish(false); });
 
     element.addEventListener('shown.bs.modal', function () {
+        shown = true;
+        // Bootstrap sets role="dialog" every time it shows a modal, so ours
+        // (alertdialog, for alerts) can only be set afterwards.
+        if (options.role) { element.setAttribute('role', options.role); }
         var target = options.focus ||
             (options.danger && element.querySelector('.button-cancel')) ||
             element.querySelector(

@@ -156,7 +156,7 @@ function confirmDelete () {
             'confirm_delete',
             { item_name = 'project'}) %>',
         () => { cloud.delete('/project/<%= project.id %>'); },
-        { done: '<%- locale.get('delete_button') %>', danger: true }
+        { done: <%- util.js_string(locale.get('delete_button')) %>, danger: true }
     );
 }
 <% end %>
