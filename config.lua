@@ -95,6 +95,9 @@ config({'development', 'test'}, {
     -- cache on. Use `CODE_CACHE=on` to test pooling locally.
     code_cache = os.getenv('CODE_CACHE') or 'off',
     log_directive = 'stderr debug',
+    -- Never serve pre-compressed .gz siblings of static files: nothing
+    -- regenerates them locally, so they go stale as soon as a file is edited.
+    gzip_static = 'off',
     secret = os.getenv('SESSION_SECRET_BASE') or 'this is a secret',
 
     session_name = 'snapsession_development',
@@ -120,6 +123,8 @@ config({'production', 'staging'}, {
 
     secret = os.getenv('SESSION_SECRET_BASE'),
     code_cache = 'on',
+    -- Serve the .gz siblings that bin/deploy makes with bin/compress.
+    gzip_static = 'on',
 
     log_directive = 'logs/error.log warn',
 })
@@ -132,11 +137,8 @@ config('production', {
     -- __Host- cookies can only be set by this exact host, over HTTPS, with
     -- Path=/ and no Domain attribute, so no subdomain (extensions.snap.
     -- berkeley.edu is plain HTTP) can plant or overwrite a session.
-    -- lib/cookies.lua works around lapis percent-encoding the name, and
-    -- migrates sessions from legacy_session_name so nobody is logged out.
-    -- Drop legacy_session_name once the old cookies have aged out (35 days).
+    -- lib/cookies.lua works around lapis percent-encoding the name.
     session_name = '__Host-snapsession',
-    legacy_session_name = 'snapsession',
 
     logging = {
         queries = false,

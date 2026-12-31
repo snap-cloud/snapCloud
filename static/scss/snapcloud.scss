@@ -42,7 +42,15 @@
 
   // Trying Berkeley colors:
   --snap-dark-blue: #010133;
-  --lighter-link-color: var(--blue-medium);
+  // Link color for body text. Berkeley's Medium Blue (#004AAE) is only 2.6:1
+  // against our black body text, so color alone doesn't set a link apart.
+  // This blue is the same hue, lightened until it has 3:1 or better contrast
+  // with the surrounding text (3.75:1 vs #000) while keeping 4.5:1 or better
+  // on our backgrounds (5.6:1 on #FFF, 5.0:1 on --gray-light). With the
+  // underline on hover/focus this is WCAG technique G183 for 1.4.1 Use of Color.
+  // If you change it, re-check all three ratios.
+  --snap-link-blue: #0060E0;
+  --lighter-link-color: var(--snap-link-blue);
   --dark-text-color: #000;
   --color-body-text: #000;
   --bs-dark: var(--snap-dark-blue);
@@ -225,7 +233,7 @@ nav.navbar {
   background: var(--snap-dark-blue);
   padding: 1em;
   color: var(--bs-light);
-  font-size: 0.75em;
+  font-size: 0.8em;
 
   h2 {
     --heading-color: #FFF;
@@ -239,12 +247,14 @@ nav.navbar {
     margin-left: calc(60px - 1em);
   }
 
+  // Footer links sit in columns of nothing but links, under a heading, so
+  // their position already identifies them (no underline or icon needed).
+  // The site-wide a:hover / a:focus rule still underlines them on interaction.
   a {
     color: #ffffff;
-    text-decoration: underline;
 
     &::after {
-      content: "";
+      content: none;
     }
   }
 
@@ -252,10 +262,6 @@ nav.navbar {
     margin: 2em 1em;
     padding: 1em;
     border-top: 1px solid #ffffff;
-
-    a {
-      text-decoration: none;
-    }
 
     img {
       margin-right: 1em;
@@ -299,6 +305,27 @@ ol a,
   //   vertical-align: middle;
   //   font-weight: 900;
   // }
+}
+
+// Footnote markers like [1] are already set apart by being superscript.
+// :is() takes the specificity of its most specific argument, so this beats
+// every selector in the icon rule above. Keep the two lists in sync.
+:is(p, ul.bullets, ol, .list-group) sup a::after {
+  content: none;
+}
+
+// Keep in-page link targets (e.g. footnotes) clear of the fixed navbar.
+:target {
+  scroll-margin-top: calc(var(--navbar-height) + 1rem);
+}
+
+// Highlight the heading an in-page link (e.g. a footnote marker) jumped to,
+// so it is clear what the link referred to.
+:is(h1, h2, h3, h4, h5, h6):target {
+  background-color: var(--gold-light);
+  box-shadow: 0 0 0 0.25em var(--gold-light);
+  border-radius: 2px;
+  width: fit-content;
 }
 
 // Improve the accessibility of links

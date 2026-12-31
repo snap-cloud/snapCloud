@@ -78,14 +78,20 @@ UserController = {
 
         -- Apply filters from params. They look like filter_verified=true or
         -- filter_role=reviewer, and only whitelisted fields are accepted.
-        local filters = filter_clause(self.params, filterable_columns)
+        -- Only /user_admin sets apply_filters; every other listing built on
+        -- this query, including the public /users page, ignores them.
+        local filters = ''
+        if self.apply_filters then
+            filters = filter_clause(self.params, filterable_columns)
+        end
 
-        -- Only staff (and teachers, over their own learners) search emails.
+        -- Only those who can already see email addresses search by them:
+        -- moderators and above, and teachers over their own learners.
         local search_clause = ''
         if self.params.search_term then
             local pattern = '%' .. tostring(self.params.search_term) .. '%'
             if self.search_email or (self.current_user and
-                    self.current_user:has_min_role('reviewer')) then
+                    self.current_user:has_min_role('moderator')) then
                 search_clause = db.interpolate_query(
                     ' AND (username ILIKE ? OR email ILIKE ?)',
                     pattern, pattern)
@@ -958,7 +964,7 @@ app:match(
                 -- Step 1: User clicks the reset password link in their email.
                 -- Validate the token, but do not consume it yet.
                 -- Show a confirmation page with a button to proceed.
-                local token = Tokens:find(self.params.token)
+                local token = Tokens:find({ value = tostring(self.params.token) })
                 local valid, err_response = validate_token(
                     self, token, 'password_reset')
                 if not valid then
@@ -1007,7 +1013,7 @@ app:match(
                 sha512:update(password)
                 local prehash = resty_string.to_hex(sha512:final())
 
-                local token = Tokens:find(self.params.token)
+                local token = Tokens:find({ value = tostring(self.params.token) })
                 return check_token(
                     self,
                     token,
@@ -1056,7 +1062,7 @@ app:match(
     '/verify_me/:token',
     capture_errors(
         function (self)
-            local token = Tokens:find(self.params.token)
+            local token = Tokens:find({ value = tostring(self.params.token) })
             local user_page = function (user)
                 return html_message_page(
                     self,

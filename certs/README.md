@@ -39,14 +39,6 @@ echo '' >> snap.berkeley.edu_combined.cer
 cat snap.berkeley.edu_interm-reversed.cer >> snap.berkeley.edu_combined.cer
 ```
 
-The concatenation combined the cert for the main domain, i.e. `snap.berkeley.edu` along with certs for the intermediate domains, i.e. `snap.berkeley.edu` and `berkeley.edu`. Combining the certs helps to improve the speed of making the SSL handshake because we have turned on "OCSP Stapling" in the nginx config. Otherwise, including the intermediate certs is a best practice, but not required.
+The concatenation combined the cert for the main domain, i.e. `snap.berkeley.edu` along with certs for the intermediate domains, i.e. `snap.berkeley.edu` and `berkeley.edu`. Including the intermediate certs is a best practice.
 
 Use the combined file as the `ssl_certificate` in the nginx configuration.
-
-## Diffie-Hellman Perfect Forward Secrecy
-Perfect Forward Secrecy is an extension to SSL/TLS that aids in protecting connections in the event of a private key being comprised.
-To do enable this, you need generate an additional key on each server. Generating this takes a few minutes, but it easy. Save this to the `certs/` directory, too.
-
-```sh
-openssl dhparam -out dhparam.cert 4096
-```
