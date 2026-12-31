@@ -89,7 +89,7 @@
         if (response.title) {
           alert(
             serverMessageHtml(response.message, response.html),
-            { title: escapeHtml(localizer.localize(response.title)) },
+            { title: localizer.localize(response.title) },
             () => { location.href = postLoginRedirect(response.redirect) }
           );
         } else {

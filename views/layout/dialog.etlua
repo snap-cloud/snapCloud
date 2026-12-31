@@ -53,7 +53,7 @@ var Dialog = {
 };
 
 // Options:
-//   title      HTML string
+//   title      plain text (never HTML: it is set as text)
 //   body       HTML string, or a DOM node
 //   okText     HTML string, replaces the localized "Ok"
 //   cancelText HTML string, replaces the localized "Cancel"
@@ -84,7 +84,8 @@ Dialog.build = function (options) {
         body = element.querySelector('.modal-body');
 
     title.id = 'dialog-title-' + (++Dialog.count);
-    title.innerHTML = options.title || '';
+    // Titles are always plain text, so no caller has to escape one.
+    title.textContent = options.title || '';
     element.setAttribute('aria-labelledby', title.id);
     if (options.role) { element.setAttribute('role', options.role); }
 
@@ -183,7 +184,7 @@ Dialog.show = function (options) {
 };
 
 // alert(html, [options], [onClose])
-// options: { title: html, button: html }
+// options: { title: text, button: html }
 // onClose runs however the alert is dismissed.
 window.alert = function (html, options, onClose) {
     if (typeof options == 'function') {
@@ -207,7 +208,7 @@ window.alert = function (html, options, onClose) {
 };
 
 // confirm(html, onSuccess, [options])
-// options: { title: html, done: html, cancel: html, danger: boolean,
+// options: { title: text, done: html, cancel: html, danger: boolean,
 //            warning: boolean }
 // done and cancel replace the button labels. For actions that can't be undone
 // set danger, for ones to think twice about set warning, and name the action
@@ -274,7 +275,7 @@ window.prompt = function (title, onSuccess, onCancel) {
 function dialog (title, body, onSuccess, onCancel, onOpen, options) {
     options = options || {};
     Dialog.open({
-        title: escapeHtml(title),
+        title: title,
         body: (typeof body == 'string') ? body.replaceAll('\n', '<br>') : body,
         okText: options.done,
         danger: !!options.danger,
