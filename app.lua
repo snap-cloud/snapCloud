@@ -124,8 +124,6 @@ end
 -- Single entry point for "who is the user on this request?"
 -- Mutates self.current_user and the session in place.
 local function establish_session(self)
-    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
-    cookies.upgrade_old_session(self)
     self.current_user = resolve_current_user(self)
     if self.current_user then
         self.session.username = self.current_user.username
@@ -230,6 +228,10 @@ app:before_filter(function (self)
         return
     end
     ]]--
+
+    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
+    -- Before anything reads the session: the language is read just below.
+    cookies.upgrade_old_session(self)
 
     -- Make locale available to all routes and templates
     self.locale = package.loaded.locale
