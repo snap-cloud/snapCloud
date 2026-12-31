@@ -147,8 +147,16 @@ function setupCollectionEditorControls (collection, editorsElement) {
 
 // Keep the Snap! viewer from taking keyboard focus unless the user sends it
 // there (click, tap, Tab, or a pointer click on a player button).
+//
+// The viewer is one tab stop. Tabbing to it draws a focus ring but leaves the
+// keyboard with the page, so Tab moves on. Space or Enter starts the project
+// and hands it the keyboard (Tab included); pressing Escape twice takes the
+// keyboard back. Clicking the stage hands the keyboard over directly.
 
-var viewerFocusAllowedUntil = 0;
+var viewerFocusAllowedUntil = 0,
+    viewerPointerFocusUntil = 0,
+    playerWasUsed = false,
+    projectWasStarted = false;
 
 function guardViewerFocus (iframe) {
     var lastFocused = null;
@@ -156,6 +164,20 @@ function guardViewerFocus (iframe) {
     document.addEventListener('focusin', event => {
         if (event.target !== iframe) { lastFocused = event.target; }
     });
+
+    // Tab is how a keyboard user sends focus to the viewer.
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Tab') {
+            viewerFocusAllowedUntil = Date.now() + 1000;
+        }
+    }, true);
+
+    function isTextField (element) {
+        return !!element && element !== iframe && (
+            element.isContentEditable ||
+            element.matches('input, textarea, select')
+        );
+    };
 
     function protect () {
         var viewer, proto, focus;
@@ -165,28 +187,159 @@ function guardViewerFocus (iframe) {
         } catch (err) {
             return;
         }
+
+        function showRing (shown) {
+            iframe.classList.toggle('keyboard-focus', shown);
+        };
+
+        // Snap! takes focus while it loads. Later arrivals are the user's
+        // doing (Tab from this or a host page, F6, a screen reader, ...).
+        function giveBack () {
+            var loading = Date.now() -
+                    (viewer.document.focusGuardedAt || 0) < 3000;
+            if (!loading ||
+                    !viewer.document.hasFocus() ||
+                    viewer.lastUserAction ||
+                    Date.now() < viewerFocusAllowedUntil) {
+                return false;
+            }
+            if (viewer.document.activeElement) {
+                viewer.document.activeElement.blur();
+            }
+            if (lastFocused && lastFocused.isConnected) {
+                lastFocused.focus({ preventScroll: true });
+            } else {
+                iframe.blur();
+            }
+            return true;
+        };
+
         // The window can outlive the iframe's first, blank document.
         if (!proto.focus.isGuarded) {
-            function userActed () { viewer.lastUserAction = Date.now(); }
+            var lastEscape = 0,
+                swallowedKey = null;
+
+            function userActed () {
+                viewer.lastUserAction = Date.now();
+                playerWasUsed = true;
+            };
             ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(
                 name => viewer.addEventListener(name, userActed, true)
             );
 
-            // Let Tab leave the viewer, unless Snap! is editing text.
+            // A click or tap on the stage hands the keyboard to the project.
+            ['pointerdown', 'mousedown', 'touchstart'].forEach(
+                name => viewer.addEventListener(name, () => {
+                    viewer.lastPointerDown = Date.now();
+                    viewer.hasKeyboard = true;
+                    viewer.keyboardReleased = false;
+                    showRing(false);
+                }, true)
+            );
+
             viewer.addEventListener('keydown', event => {
-                var world = viewer.world;
-                if (event.key !== 'Tab' || event.ctrlKey || event.metaKey ||
-                        event.altKey) {
+                var now = Date.now(),
+                    modified = event.ctrlKey || event.metaKey || event.altKey;
+
+                if (viewer.hasKeyboard) {
+                    // Escape twice gives the keyboard back to the page. The
+                    // project still receives the first press.
+                    if (event.key === 'Escape' && !modified && !event.repeat) {
+                        if (now - lastEscape < 600) {
+                            lastEscape = 0;
+                            viewer.hasKeyboard = false;
+                            viewer.keyboardReleased = true;
+                            swallowedKey = event.key;
+                            showRing(true);
+                            event.preventDefault();
+                            event.stopPropagation();
+                        } else {
+                            lastEscape = now;
+                        }
+                    }
                     return;
                 }
-                if (world && world.cursor) { return; }
+
+                // On the tab stop: Snap! sees no keys, so Tab moves on.
                 event.stopPropagation();
+                if (modified || event.key === 'Tab') { return; }
+                if (event.key === ' ' || event.key === 'Enter') {
+                    event.preventDefault();
+                    if (event.repeat) { return; }
+                    swallowedKey = event.key;
+                    viewer.hasKeyboard = true;
+                    viewer.keyboardReleased = false;
+                    try {
+                        // Don't restart a project that is already going.
+                        if (!projectWasStarted && !viewer.world.children[0]
+                                .stage.threads.processes.length) {
+                            runProject({ detail: 0, shiftKey: false });
+                        }
+                    } catch (err) {
+                        // The project hasn't finished loading.
+                    }
+                } else if (event.key.length === 1) {
+                    // Keep typing out of Snap!'s hidden text area.
+                    event.preventDefault();
+                }
             }, true);
+
+            ['keypress', 'keyup', 'input'].forEach(name => {
+                viewer.addEventListener(name, event => {
+                    var swallow = !viewer.hasKeyboard ||
+                            (name !== 'input' && event.key === swallowedKey);
+                    if (name === 'keyup' && event.key === swallowedKey) {
+                        swallowedKey = null;
+                    }
+                    if (swallow) { event.stopPropagation(); }
+                }, true);
+            });
+
+            viewer.addEventListener('focusin', () => {
+                var now = Date.now();
+                // TODO: Remove once the next Snap! release is deployed
+                // (Snap! then no longer takes focus when it loads).
+                if (giveBack()) { return; }
+                showRing(
+                    now - (viewer.lastPointerDown || 0) > 1000 &&
+                        now > viewerPointerFocusUntil
+                );
+            });
+
+            viewer.addEventListener('blur', () => {
+                setTimeout(() => {
+                    if (viewer.document.hasFocus()) { return; }
+                    showRing(false);
+                    // Focus moved elsewhere on the page, not to another
+                    // window: the project gives up the keyboard.
+                    if (document.hasFocus()) {
+                        viewer.hasKeyboard = false;
+                        viewer.keyboardReleased = false;
+                    }
+                });
+            });
 
             // Ignore script-driven focus the user didn't ask for.
             focus = proto.focus;
             proto.focus = function () {
-                var now = Date.now();
+                var now = Date.now(),
+                    // A text prompt (e.g. an "ask" block) may take focus once
+                    // the user has used the player, unless they are typing
+                    // somewhere else on the page. An embed can't see its
+                    // host page, so there focus must already be in the embed.
+                    prompting = viewer.isOpeningEditor && (
+                        viewer.document.hasFocus() || (
+                            playerWasUsed &&
+                                (window === window.top ||
+                                    document.hasFocus()) &&
+                                !isTextField(document.activeElement)
+                        )
+                    );
+                if (prompting) {
+                    // Escape twice stays in force until the user undoes it.
+                    if (!viewer.keyboardReleased) { viewer.hasKeyboard = true; }
+                    viewerFocusAllowedUntil = now + 1000;
+                }
                 if (viewer.document.hasFocus() ||
                         now - (viewer.lastUserAction || 0) < 1000 ||
                         now < viewerFocusAllowedUntil) {
@@ -195,40 +348,41 @@ function guardViewerFocus (iframe) {
             };
             proto.focus.isGuarded = true;
         }
+
+        // Snap! defines WorldMorph only once its own document has loaded.
+        if (viewer.WorldMorph && !viewer.WorldMorph.prototype.edit.isGuarded) {
+            var edit = viewer.WorldMorph.prototype.edit;
+            viewer.WorldMorph.prototype.edit = function () {
+                viewer.isOpeningEditor = true;
+                try {
+                    return edit.apply(this, arguments);
+                } finally {
+                    viewer.isOpeningEditor = false;
+                }
+            };
+            viewer.WorldMorph.prototype.edit.isGuarded = true;
+        }
+
         if (viewer.document.isFocusGuarded) { return; }
         viewer.document.isFocusGuarded = true;
+        viewer.document.focusGuardedAt = Date.now();
 
         // TODO: Remove the autofocus and label fixes below once the next
         // Snap! release is deployed (Snap! then handles both itself).
-        function giveBack (element) {
-            if (viewer.document.activeElement !== element ||
-                    !viewer.document.hasFocus() ||
-                    viewer.lastUserAction ||
-                    Date.now() < viewerFocusAllowedUntil) {
-                return;
-            }
-            element.blur();
-            if (lastFocused && lastFocused.isConnected) {
-                lastFocused.focus({ preventScroll: true });
-            } else {
-                iframe.blur();
-            }
-        };
         function noAutofocus (element) {
-            var hadFocus = viewer.document.hasFocus();
             element.removeAttribute('autofocus');
-            if (!hadFocus) {
-                giveBack(element);
-                setTimeout(() => giveBack(element), 100);
-            }
         };
         viewer.document.querySelectorAll('[autofocus]').forEach(noAutofocus);
+        // Focus may have landed before this ran.
+        giveBack();
 
         function oneTabStop () {
             var keyboard = viewer.document.getElementById('morphic_keyboard');
             if (keyboard && !keyboard.hasAttribute('aria-label')) {
                 keyboard.setAttribute('aria-label',
-                    'Snap! project keyboard input. Press Tab to leave.');
+                    'Snap! project. Press Space or Enter to start it and ' +
+                    'send it your keys. Press Escape twice to stop sending ' +
+                    'keys.');
             }
             viewer.document.querySelectorAll('canvas[tabindex]').forEach(
                 canvas => canvas.setAttribute('tabindex', '-1')
@@ -260,11 +414,15 @@ function guardViewerFocus (iframe) {
 function focusViewer (world, event) {
     if (event && event.detail > 0) {
         viewerFocusAllowedUntil = Date.now() + 1000;
+        viewerPointerFocusUntil = viewerFocusAllowedUntil;
+        world.worldCanvas.ownerDocument.defaultView.hasKeyboard = true;
+        world.worldCanvas.ownerDocument.defaultView.keyboardReleased = false;
         world.worldCanvas.focus();
     }
 };
 
 function toggleFullScreen (event) {
+    playerWasUsed = true;
     var container = document.querySelector('.js-embed-container'),
         iframe = document.querySelector('.embed iframe'),
         world = iframe.contentWindow.world;
@@ -282,6 +440,7 @@ function toggleFullScreen (event) {
 };
 
 function runProject (event) {
+    playerWasUsed = true;
     var iframe = document.querySelector('.embed iframe'),
         world = iframe.contentWindow.world,
         ide = world.children[0];
@@ -290,6 +449,7 @@ function runProject (event) {
     } else {
         ide.stage.threads.pauseCustomHatBlocks = false;
         ide.runScripts();
+        projectWasStarted = true;
         if (ide.embedOverlay) {
             ide.embedOverlay.destroy();
             ide.embedPlayButton.destroy();
@@ -318,6 +478,7 @@ function refreshFlagButton (ide) {
 };
 
 function togglePauseProject () {
+    playerWasUsed = true;
     var iframe = document.querySelector('.embed iframe'),
         world = iframe.contentWindow.world,
         ide = world.children[0];
@@ -339,9 +500,11 @@ function refreshPauseButton (ide) {
 };
 
 function stopProject () {
+    playerWasUsed = true;
     var iframe = document.querySelector('.embed iframe'),
         ide = iframe.contentWindow.world.children[0];
     ide.stopAllScripts();
+    projectWasStarted = false;
     if (ide.embedOverlay) {
         ide.embedOverlay.destroy();
         ide.embedPlayButton.destroy();
