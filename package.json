@@ -28,7 +28,7 @@
     "papaparse": "^5.7.2"
   },
   "devDependencies": {
-    "maildev": "^3.0.0",
+    "maildev": "^3.0.1",
     "sass": "^1.77.2"
   }
 }
