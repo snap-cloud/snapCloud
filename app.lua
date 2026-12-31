@@ -124,6 +124,8 @@ end
 -- Single entry point for "who is the user on this request?"
 -- Mutates self.current_user and the session in place.
 local function establish_session(self)
+    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
+    cookies.upgrade_old_session(self)
     self.current_user = resolve_current_user(self)
     if self.current_user then
         self.session.username = self.current_user.username

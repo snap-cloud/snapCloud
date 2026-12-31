@@ -107,4 +107,42 @@ function cookies.attributes(self, name)
     return attributes
 end
 
+-- 3. TEMPORARY: keep people logged in across a change of session secret or
+-- signature digest. Remove after 2027-03-01, together with
+-- SESSION_SECRET_OLD (.env and nginx.conf).
+--
+-- Lapis signs the session cookie with config.secret and config.hmac_digest.
+-- Change either one and every existing cookie fails the check, the session
+-- reads as empty, and everybody is logged out. That hurts most for students
+-- who do not know their password. So for one cookie lifetime we also accept
+-- a cookie signed the previous way (HMAC-SHA1 with SESSION_SECRET_OLD, or
+-- with the current secret when that is unset, which covers a digest-only
+-- change) and move it to the current signature.
+--
+-- A cookie signed the previous way gets as little trust as possible. Only
+-- two fields are taken from it: the remember token, which logs
+-- nobody in unless it matches a user row, and the "remember me" flag, which
+-- only sets the cookie lifetime. Everything else is dropped and rebuilt
+-- from the database. Writing to self.session makes lapis send the cookie
+-- again, signed the current way, so this runs once per browser.
+local OLD_SECRET = os.getenv('SESSION_SECRET_OLD') or config.secret
+
+function cookies.upgrade_old_session(self)
+    if not OLD_SECRET or self.session.remember_token then return end
+    local cookie = self.cookies[config.session_name]
+    if type(cookie) ~= 'string' then return end
+    -- "<base64 json>\n--<base64 signature>", see lapis/session.lua
+    local msg, sig = cookie:match('^(.*)\n%-%-(.*)$')
+    if not msg then return end
+    if ngx.decode_base64(sig) ~= ngx.hmac_sha1(OLD_SECRET, msg) then return end
+    local ok, old = pcall(function ()
+        return package.loaded.util.from_json(ngx.decode_base64(msg))
+    end)
+    if not ok or type(old) ~= 'table' then return end
+    if type(old.remember_token) ~= 'string' then return end
+    self.session.remember_token = old.remember_token
+    self.session.persist_session =
+        old.persist_session == 'true' and 'true' or 'false'
+end
+
 return cookies
