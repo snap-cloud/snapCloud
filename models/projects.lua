@@ -181,7 +181,9 @@ local ActiveProjects = Model:extend('active_projects', {
         -- pages reach into the viewer frame (static/js/project.js), which
         -- the browser only allows within one origin. Only the embed address
         -- below, which leaves the site, names a host.
-        local base = (dev_version and '/snap/dev/' or '/snap/') .. 'snap.html'
+        -- The development version of the editor lives under /versions/dev/.
+        local base =
+            (dev_version and '/versions/dev/' or '/snap/') .. 'snap.html'
         local urls = {
             viewer = base ..
                 '#present:Username=' .. escape(self.username) ..
