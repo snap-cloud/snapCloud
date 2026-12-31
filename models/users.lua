@@ -149,6 +149,47 @@ local ActiveUsers = Model:extend('active_users', {
         return package.loaded.Users.roles[self.role] >=
             package.loaded.Users.roles[expected_role]
     end,
+    -- The roles this user may give `target` from the user admin UI, in
+    -- display order. An empty list means the role can't be changed at all.
+    -- This is the single source of truth for both the role menu and the
+    -- set_role API (see assert_can_set_role).
+    --   * Only moderators and admins can change roles.
+    --   * Nobody can be made an admin here; that requires database access.
+    --   * A student can only become a standard account or be banned.
+    --   * Moderators can't change the role of moderators or admins.
+    --   * 'student' is never in this list: a student needs a teacher, so
+    --     that goes through make_student instead (see can_make_student).
+    assignable_roles = function (self, target)
+        if not target or not self:has_min_role('moderator') then
+            return {}
+        end
+        if target.role == 'student' then
+            return { 'standard', 'banned' }
+        end
+        if not self:isadmin() and target:has_min_role('moderator') then
+            return {}
+        end
+        return { 'standard', 'reviewer', 'moderator', 'banned' }
+    end,
+    -- Whether this user may turn `target` into a student account (the
+    -- make_student API, which also needs the teacher who'll own it).
+    -- Anyone whose role this user can change qualifies, except themselves,
+    -- existing students, and teachers, who'd leave their own students
+    -- orphaned.
+    can_make_student = function (self, target)
+        return #self:assignable_roles(target) > 0
+            and target.id ~= self.id
+            and not target:is_student()
+            and not target.is_teacher
+    end,
+    can_assign_role = function (self, target, role)
+        for _, assignable in ipairs(self:assignable_roles(target)) do
+            if assignable == role then
+                return true
+            end
+        end
+        return false
+    end,
     has_one_of_roles = function (self, roles)
         for _, role in pairs(roles) do
             if self.role == role then

@@ -838,6 +838,39 @@ UserController = {
             redirect = self.queried_user:url_for('site')
         })
     end),
+    -- POST /users/:username/make_student
+    -- Admin/moderator action: turn an existing account into a student of
+    -- the teacher named by the `creator` param. Students can't be made via
+    -- set_role, since a student account needs a teacher to belong to.
+    make_student = capture_errors(function (self)
+        assert_min_role(self, 'moderator')
+        assert_user_exists(self)
+        if not self.current_user:can_make_student(self.queried_user) then
+            yield_error(err.auth)
+        end
+        local creator_name = self.params.creator
+        local creator = type(creator_name) == 'string'
+            and creator_name ~= ''
+            and Users:find({ username = util.trim(creator_name):lower() })
+        if not creator
+                or not creator.is_teacher
+                or creator:is_student()
+                or creator:isbanned()
+                or creator.id == self.queried_user.id then
+            yield_error(err.invalid_student_creator)
+        end
+        self.queried_user:update({
+            role = 'student',
+            creator_id = creator.id
+        })
+        return jsonResponse({
+            message =
+                'User ' .. self.queried_user.username ..
+                ' is now a student of ' .. creator.username,
+            title = 'Role set',
+            redirect = self.queried_user:url_for('site')
+        })
+    end),
     -- Admin/moderator action: rotate a user's remember_token, which
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
