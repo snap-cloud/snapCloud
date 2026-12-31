@@ -188,7 +188,7 @@
         if (successMessage) {
             alert(
                 serverMessageHtml(successMessage),
-                { title: escapeHtml(localizer.localize('Account Created')) },
+                { title: localizer.localize('Account Created') },
                 () => location.href = '/login'
             );
         } else {
@@ -198,7 +198,7 @@
       errorMessage => {
         alert(
             serverMessageHtml(errorMessage),
-            { title: escapeHtml(localizer.localize('Error')) }
+            { title: localizer.localize('Error') }
         )
       }
     );
