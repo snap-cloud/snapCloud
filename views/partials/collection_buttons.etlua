@@ -30,7 +30,7 @@
                 'confirm_delete',
                 { item_name = 'collection'}) %>',
             () => { cloud.delete('/collection/<%= collection.id %>'); },
-            { done: '<%= locale.get('delete_collection_button') %>', danger: true }
+            { done: <%- util.js_string(locale.get('delete_collection_button')) %>, danger: true }
         );
     "><%= locale.get('delete_collection_button') %></a>
     <% end %>

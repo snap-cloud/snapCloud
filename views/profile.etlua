@@ -57,7 +57,7 @@
             () => { location.href = 'delete_user' },
             {
                 title: <%- util.js_string(locale.get('delete_my_user')) %>,
-                done: '<%- locale.get('delete_button') %>',
+                done: <%- util.js_string(locale.get('delete_button')) %>,
                 danger: true
             }
         );
