@@ -176,12 +176,7 @@ local ActiveProjects = Model:extend('active_projects', {
         return result
     end,
     url_for = function (self, purpose, dev_version)
-        -- The editor is addressed by path alone, so it loads from whichever
-        -- of our hosts served this page. It has to: the project and embed
-        -- pages reach into the viewer frame (static/js/project.js), which
-        -- the browser only allows within one origin. Only the embed address
-        -- below, which leaves the site, names a host.
-        -- The development version of the editor lives under /versions/dev/.
+        -- A path, so the viewer frame stays on the page's own origin.
         local base =
             (dev_version and '/versions/dev/' or '/snap/') .. 'snap.html'
         local urls = {
@@ -197,8 +192,6 @@ local ActiveProjects = Model:extend('active_projects', {
             site = '/project?username=' .. escape(self.username) ..
                 '&projectname=' .. escape(self.projectname),
             author = '/user?username=' .. escape(self.username),
-            -- Embed code is pasted into other sites, so it names this
-            -- site's public address, like the links we email.
             embed = canonical_url('/embed?projectname=' ..
                 escape(self.projectname) .. '&username=' ..
                 escape(self.username))
