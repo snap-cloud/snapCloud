@@ -70,8 +70,8 @@ function embedDialog () {
                 form.querySelectorAll('input[type="checkbox"]:checked')
             ).map(input => `${input.value}=true`).join('&'),
             full_embed_url = `${base_embed_url}&${options}`;
-        form.querySelector('textarea#embed-url').innerText = full_embed_url;
-        form.querySelector('textarea#embed-iframe').innerText = `
+        form.querySelector('#embed-url').textContent = full_embed_url;
+        form.querySelector('#embed-iframe').textContent = `
 <iframe width="480" height="390" frameBorder=0
     allowfullscreen allow="geolocation; microphone; camera"
     title="${project_name} Snap! Project"
