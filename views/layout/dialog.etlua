@@ -1,0 +1,27 @@
+<%
+--[[%>
+  The markup for every alert, confirm, prompt and dialog. static/js/dialog.js
+  clones it, fills it in, and shows it as a Bootstrap modal.
+<%
+]]%>
+<template id="dialog-template"
+    data-alert-title="Alert"
+    data-confirm-title="<%= locale.get('confirm', { escape = false }) %>">
+  <div class="modal fade dialog" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title fs-5"></h2>
+          <button type="button" class="btn-close btn-close-white"
+            data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body"></div>
+        <div class="modal-footer justify-content-center">
+          <button type="button" class="btn btn-secondary button-cancel"
+            data-bs-dismiss="modal"><%= locale.get('cancel', { escape = false }) %></button>
+          <button type="button" class="btn btn-primary button-done"><%= locale.get('ok', { escape = false }) %></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

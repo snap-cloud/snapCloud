@@ -15,7 +15,6 @@
 <!-- External libs, both stylesheets and JS -->
 <link rel="stylesheet" href="/static/vendor/style/bootstrap.min.css?v5.3.8">
 <link rel="stylesheet" href="/static/vendor/fontawesome/style/all.min.css?v6.7.2">
-<link rel="stylesheet" href="/static/style/custom-alert.css">
 
 <!-- Stylesheets -->
 <link rel="stylesheet" href="/static/style/compiled/snapcloud.css?<%= cache_buster %>">
