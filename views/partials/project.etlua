@@ -46,12 +46,21 @@
         >Bookmarked <strong><%= item.recent_bookmarks %></strong> time</span>
 <% end %>
 
-<% if show_collection_controls then %>
+<%
+-- Same rules as remove_project and set_thumbnail in the collection controller.
+local manages_collection = show_collection_controls and current_user and
+    (current_user.id == collection.creator_id or
+        current_user:has_min_role('moderator'))
+local can_remove = manages_collection or (show_collection_controls and
+    current_user and current_user.username == item.username)
+%>
+<% if can_remove then %>
     <div class="collection-controls">
         <a title="<%= locale.get('remove_from_collection_tooltip') %>"
             class="clickable remove"
             onclick="confirmRemove(<%= item.id %>);"
             ><i class="fas fa-times-circle"></i></a>
+        <% if manages_collection then %>
         <a title="<%= locale.get('collection_thumbnail_tooltip') %>"
             class="clickable thumbnail"
             onclick="cloud.post(
@@ -60,6 +69,7 @@
                 { project_id: <%= item.id %> }
             );"
         ><i class="fas fa-image"></i></a>
+        <% end %>
     </div>
 <% end %>
 </div>
