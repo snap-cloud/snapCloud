@@ -8,7 +8,7 @@
   show_admin_group = not zombie and current_user:has_min_role('admin')
   show_password_group = not zombie and (
     current_user:has_min_role('moderator') or
-    (current_user.is_teacher and item.creator_id == current_user.id)
+    current_user:is_teacher_of(item)
   )
   show_message_group = current_user:has_min_role('moderator')
   show_danger_group = current_user:has_min_role('moderator')
@@ -264,7 +264,7 @@
 
                 <% if show_danger_group then %>
                 <% if need_divider then %><li><hr class="dropdown-divider"></li><% end %>
-                <% if not zombie then %>
+                <% if not zombie and current_user:can_force_logout(item) then %>
                 <li><a class="dropdown-item text-danger" role="button"
                     onclick="
                         confirm(

@@ -155,7 +155,9 @@ local ActiveUsers = Model:extend('active_users', {
     -- set_role API (see assert_can_set_role).
     --   * Only moderators and admins can change roles.
     --   * Nobody can be made an admin here; that requires database access.
-    --   * A student can only become a standard account or be banned.
+    --   * A student can only become a standard account. (The account stays
+    --     linked to the teacher who created it, but that teacher's rights
+    --     over it end: see is_teacher_of.)
     --   * Moderators can't change the role of moderators or admins.
     --   * 'student' is never in this list: a student needs a teacher, so
     --     that goes through make_student instead (see can_make_student).
@@ -164,12 +166,28 @@ local ActiveUsers = Model:extend('active_users', {
             return {}
         end
         if target.role == 'student' then
-            return { 'standard', 'banned' }
+            return { 'standard' }
         end
         if not self:isadmin() and target:has_min_role('moderator') then
             return {}
         end
         return { 'standard', 'reviewer', 'moderator', 'banned' }
+    end,
+    -- Whether this user is the teacher in charge of `target`: they created
+    -- the account and it is still a student account. Once an account is no
+    -- longer a student, its former teacher has no say over it, even though
+    -- creator_id still names them.
+    is_teacher_of = function (self, target)
+        return (self.is_teacher and target ~= nil
+            and target.creator_id == self.id
+            and target.role == 'student') or false
+    end,
+    -- Whether this user may end all of `target`'s sessions: their own, or
+    -- those of anybody whose role they could change. So a moderator can't
+    -- log out an admin or another moderator.
+    can_force_logout = function (self, target)
+        if not target then return false end
+        return target.id == self.id or #self:assignable_roles(target) > 0
     end,
     -- Whether this user may turn `target` into a student account (the
     -- make_student API, which also needs the teacher who'll own it).
