@@ -178,6 +178,12 @@ local ActiveProjects = Model:extend('active_projects', {
         -- For some small % of requests the host is nil.
         local domain = ngx.var.http_host or 'snap.berkeley.edu'
         local base = ngx and ngx.var and ngx.var.scheme .. '://' .. domain .. '/' or ''
+        -- Embed code is pasted into other sites, so it names this site's
+        -- public address: CLOUD_URL when it is set, and otherwise the
+        -- address this request came to (a development or staging server).
+        local site = package.loaded.config.cloud_url
+        if not site or site == '' then site = base end
+        site = site:gsub('/+$', '')
         base = base .. (dev_version and 'snap/dev/' or 'snap/') .. 'snap.html'
         local urls = {
             viewer = base ..
@@ -192,7 +198,7 @@ local ActiveProjects = Model:extend('active_projects', {
             site = '/project?username=' .. escape(self.username) ..
                 '&projectname=' .. escape(self.projectname),
             author = '/user?username=' .. escape(self.username),
-            embed = 'https://snap.berkeley.edu/embed?projectname=' ..
+            embed = site .. '/embed?projectname=' ..
                 escape(self.projectname) .. '&username=' ..
                 escape(self.username)
         }
