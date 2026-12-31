@@ -79,8 +79,19 @@ local ActiveUsers = Model:extend('active_users', {
             if #username < 4 then
                 return 'The username must be at least 4 characters long.'
             end
-            if #username > 200 then
-                return 'The username must be at most 200 characters long.'
+            if username_rules.length(username) > username_rules.MAX_LENGTH then
+                return 'The username must be at most ' ..
+                    username_rules.MAX_LENGTH .. ' characters long.'
+            end
+            -- A "%" followed by two hex digits reads as a URL escape. The
+            -- before filter in app.lua decodes request values that are
+            -- already decoded, so "100%dave" would be looked up as "100"
+            -- plus the byte 0xDA and never found (or rejected by Postgres
+            -- as invalid UTF-8, a 500). A lone "%" is harmless.
+            if username_rules.has_url_escape(username) then
+                return 'The username cannot contain a "%" followed by ' ..
+                    'two letters or digits that form a URL escape, ' ..
+                    'like "%20".'
             end
             -- Reserved names, including look-alike spellings of them.
             if username_rules.reserved_match(username) then
@@ -241,7 +252,8 @@ local ActiveUsers = Model:extend('active_users', {
 ActiveUsers.MIN_PASSWORD_LENGTH = 8
 
 ActiveUsers.validations = {
-    { 'username', exists = true, min_length = 4, max_length = 200 },
+    -- The model's username check above enforces the maximum length.
+    { 'username', exists = true, min_length = 4 },
     { 'password', exists = true, min_length = ActiveUsers.MIN_PASSWORD_LENGTH },
     { 'email', exists = true, min_length = 5 }
 }

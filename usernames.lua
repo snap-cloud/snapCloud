@@ -271,6 +271,22 @@ function usernames.skeleton (name)
     return table.concat(out)
 end
 
+-- The longest username, in characters (not bytes, so a name in Chinese or
+-- one with emoji gets the same room as one in English).
+usernames.MAX_LENGTH = 64
+
+function usernames.length (name)
+    local count = 0
+    each_char(tostring(name), function () count = count + 1 end)
+    return count
+end
+
+-- True when a name contains "%" followed by two hex digits, which a URL
+-- decoder would turn into a single byte ("%20" into a space).
+function usernames.has_url_escape (name)
+    return tostring(name):find('%%%x%x') ~= nil
+end
+
 -- Every reading of a name worth checking against the reserved list.
 local function skeletons (name)
     local plain = usernames.skeleton(name)

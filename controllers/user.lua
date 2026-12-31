@@ -625,8 +625,8 @@ UserController = {
         -- it up again or " foo" would slip past the check for "foo".
         self.queried_user = Users:find({ username = self.params.username })
         validate.assert_valid(self.params, {
-            { 'username', exists = true, min_length = 4,
-                max_length = 200 },
+            -- The model's username check enforces the maximum length.
+            { 'username', exists = true, min_length = 4 },
             { 'password', exists = true,
                 min_length = Users.MIN_PASSWORD_LENGTH },
             { 'email', exists = true, min_length = 5 }
@@ -680,7 +680,7 @@ UserController = {
             user.username = (username_rules.clean(user.username) or ''):lower()
             -- Ensure necessary columns are present. (partial User validation.)
             validate.assert_valid(user, {
-                { 'username', exists = true, min_length = 4, max_length = 200 },
+                { 'username', exists = true, min_length = 4 },
                 { 'password', exists = true,
                     min_length = Users.MIN_PASSWORD_LENGTH }
             })
@@ -975,7 +975,7 @@ app:match(
                 -- Step 1: User clicks the reset password link in their email.
                 -- Validate the token, but do not consume it yet.
                 -- Show a confirmation page with a button to proceed.
-                local token = Tokens:find(self.params.token)
+                local token = Tokens:find({ value = tostring(self.params.token) })
                 local valid, err_response = validate_token(
                     self, token, 'password_reset')
                 if not valid then
@@ -1024,7 +1024,7 @@ app:match(
                 sha512:update(password)
                 local prehash = resty_string.to_hex(sha512:final())
 
-                local token = Tokens:find(self.params.token)
+                local token = Tokens:find({ value = tostring(self.params.token) })
                 return check_token(
                     self,
                     token,
@@ -1073,7 +1073,7 @@ app:match(
     '/verify_me/:token',
     capture_errors(
         function (self)
-            local token = Tokens:find(self.params.token)
+            local token = Tokens:find({ value = tostring(self.params.token) })
             local user_page = function (user)
                 return html_message_page(
                     self,

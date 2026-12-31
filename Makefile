@@ -1,5 +1,6 @@
 .PHONY: annotate install-annotate install migrate deploy \
-	vendor vendor-bootstrap vendor-fontawesome vendor-filesaver
+	vendor vendor-bootstrap vendor-fontawesome vendor-filesaver \
+	vendor-papaparse
 
 UNAME := $(shell uname)
 
@@ -53,7 +54,7 @@ version = $$(node -p "require('./$(NM)/$(1)/package.json').version")
 # $(call bust,url-path,template,pkg): set ?v<version> on every reference to url-path
 bust = perl -pi -e 's{(\Q$(1)\E)(\?v[^"\x27]*)?}{$$1?v'"$(call version,$(3))"'}g' $(2)
 
-vendor: vendor-bootstrap vendor-fontawesome vendor-filesaver
+vendor: vendor-bootstrap vendor-fontawesome vendor-filesaver vendor-papaparse
 
 vendor-bootstrap:
 	cp $(NM)/bootstrap/dist/css/bootstrap.min.css* $(VENDOR)/style/
@@ -74,3 +75,8 @@ vendor-fontawesome:
 vendor-filesaver:
 	cp $(NM)/file-saver/dist/FileSaver.min.js* $(VENDOR)/js/
 	$(call bust,/static/vendor/js/FileSaver.min.js,$(SCRIPTS),file-saver)
+
+# Only the teacher bulk-create page reads CSV files.
+vendor-papaparse:
+	cp $(NM)/papaparse/papaparse.min.js $(VENDOR)/js/
+	$(call bust,/static/vendor/js/papaparse.min.js,views/teacher/bulk.etlua,papaparse)

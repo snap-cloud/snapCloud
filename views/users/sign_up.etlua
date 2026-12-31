@@ -11,7 +11,7 @@
     </label>
     <input id="username" name="username" type="text" class="form-control"
             placeholder="<%- locale.get('username') %>" aria-required=true required
-            minlength="4" maxlength="200">
+            minlength="4" maxlength="64">
     <div class="form-text"><%- locale.get('signup_username_help') %></div>
   </div>
 
