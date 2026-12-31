@@ -176,10 +176,12 @@ local ActiveProjects = Model:extend('active_projects', {
         return result
     end,
     url_for = function (self, purpose, dev_version)
-        -- For some small % of requests the host is nil.
-        local domain = ngx.var.http_host or 'snap.berkeley.edu'
-        local base = ngx and ngx.var and ngx.var.scheme .. '://' .. domain .. '/' or ''
-        base = base .. (dev_version and 'snap/dev/' or 'snap/') .. 'snap.html'
+        -- The editor is addressed by path alone, so it loads from whichever
+        -- of our hosts served this page. It has to: the project and embed
+        -- pages reach into the viewer frame (static/js/project.js), which
+        -- the browser only allows within one origin. Only the embed address
+        -- below, which leaves the site, names a host.
+        local base = (dev_version and '/snap/dev/' or '/snap/') .. 'snap.html'
         local urls = {
             viewer = base ..
                 '#present:Username=' .. escape(self.username) ..
