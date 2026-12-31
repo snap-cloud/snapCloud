@@ -96,7 +96,7 @@
                 </a>
               </li>
               <% if current_user:isadmin() or current_user.is_teacher then %>
-              <li class="no-hover"><hr class="dropdwon-divider"></li>
+              <li class="no-hover"><hr></li>
               <% end %>
               <% if current_user:isadmin() then %>
               <li class="admin">
@@ -112,7 +112,7 @@
                 </a>
               </li>
               <% end %>
-              <li class="no-hover"><hr class="dropdwon-divider"></li>
+              <li class="no-hover"><hr></li>
               <li>
                 <a class="dropdown-item my-profile" href="/profile">
                   <%- locale.get('my_profile') %>
