@@ -139,7 +139,7 @@
             <i class="fas fa-globe" aria-hidden="true"></i>
           </a>
           <ul class="dropdown-menu languages">
-            <% for _, each in pairs(locale.locales) do %>
+            <% for _, each in ipairs(locale.languages) do %>
               <li><a class="dropdown-item clickable"
                 onclick="cloud.post('/set_locale', Cloud.redirect, { locale: '<%= each.lang_code %>', redirect: location.href });">
                 <%= each.lang_name %>
