@@ -138,6 +138,19 @@ Array.prototype.sortBy = function (parameter, reverse) {
     );
 };
 
+// Assigning location.href a URL that differs from the current one only by
+// its #fragment scrolls instead of loading, so the page would keep showing
+// the state from before the request.
+Cloud.goTo = function (url) {
+    var here = location.href.split('#')[0],
+        there = new URL(url, location.href).href.split('#')[0];
+    if (here === there) {
+        location.reload();
+    } else {
+        location.href = url;
+    }
+};
+
 Cloud.redirect = function (response) {
     if (!(response && response.redirect)) {
         location.reload();
@@ -146,10 +159,10 @@ Cloud.redirect = function (response) {
             alert(
                 serverMessageHtml(response.message, response.html),
                 { title: localizer.localize(response.title) },
-                () => location.href = response.redirect
+                () => Cloud.goTo(response.redirect)
             );
         } else {
-            location.href = response.redirect;
+            Cloud.goTo(response.redirect);
         }
     }
 };
