@@ -107,4 +107,52 @@ function cookies.attributes(self, name)
     return attributes
 end
 
+-- 3. TEMPORARY: keep people logged in across a change of session secret or
+-- signature digest. Remove after 2027-03-01, together with
+-- SESSION_SECRET_OLD (.env and nginx.conf).
+--
+-- Lapis signs the session cookie with config.secret and config.hmac_digest.
+-- Change either one and every existing cookie fails the check, the session
+-- reads as empty, and everybody is logged out. That hurts most for students
+-- who do not know their password. So for one cookie lifetime we also accept
+-- a cookie signed the previous way (HMAC-SHA1 with SESSION_SECRET_OLD, or
+-- with the current secret when that is unset, which covers a digest-only
+-- change) and move it to the current signature.
+--
+-- A cookie signed the previous way gets as little trust as possible. Only
+-- three fields are taken from it: the remember token, which logs
+-- nobody in unless it matches a user row, the "remember me" flag, which
+-- only sets the cookie lifetime, and the chosen language, when it is one we
+-- have. Everything else is dropped and rebuilt from the database. That
+-- includes an admin's "become user" state: they stay logged in as the user
+-- they became, and log out and in again to return to their own account. Writing to self.session makes lapis send the cookie
+-- again, signed the current way, so this runs once per browser.
+-- A variable that is set but empty counts as unset.
+local OLD_SECRET = os.getenv('SESSION_SECRET_OLD')
+if not OLD_SECRET or OLD_SECRET == '' then OLD_SECRET = config.secret end
+
+function cookies.upgrade_old_session(self)
+    if not OLD_SECRET or self.session.remember_token then return end
+    local cookie = self.cookies[config.session_name]
+    if type(cookie) ~= 'string' then return end
+    -- "<base64 json>\n--<base64 signature>", see lapis/session.lua
+    local msg, sig = cookie:match('^(.*)\n%-%-(.*)$')
+    if not msg then return end
+    if ngx.decode_base64(sig) ~= ngx.hmac_sha1(OLD_SECRET, msg) then return end
+    local ok, old = pcall(function ()
+        return package.loaded.util.from_json(ngx.decode_base64(msg))
+    end)
+    if not ok or type(old) ~= 'table' then return end
+    -- The language applies to visitors who are not logged in as well.
+    local locales = (package.loaded.locale or {}).locales or {}
+    if type(old.locale) == 'string' and locales[old.locale] and
+            not self.session.locale then
+        self.session.locale = old.locale
+    end
+    if type(old.remember_token) ~= 'string' then return end
+    self.session.remember_token = old.remember_token
+    self.session.persist_session =
+        old.persist_session == 'true' and 'true' or 'false'
+end
+
 return cookies

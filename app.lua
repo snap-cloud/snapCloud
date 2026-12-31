@@ -229,6 +229,10 @@ app:before_filter(function (self)
     end
     ]]--
 
+    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
+    -- Before anything reads the session: the language is read just below.
+    cookies.upgrade_old_session(self)
+
     -- Make locale available to all routes and templates
     self.locale = package.loaded.locale
     self.locale.language = self.session.locale or 'en'
