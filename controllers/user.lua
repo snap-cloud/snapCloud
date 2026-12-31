@@ -283,8 +283,7 @@ UserController = {
 
         if self.queried_user then
             -- we're trying to change someone else's email
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
+            if not self.current_user:is_teacher_of(self.queried_user) then
                 -- that someone is not that someone else's teacher, only mods
                 -- or above can do that
                 assert_min_role(self, 'moderator')
@@ -338,8 +337,7 @@ UserController = {
 
         if self.queried_user then
             -- we're trying to change someone else's username
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
+            if not self.current_user:is_teacher_of(self.queried_user) then
                 -- that someone is not that someone else's teacher, only mods
                 -- or above can do that
                 assert_min_role(self, 'moderator')
@@ -877,6 +875,10 @@ UserController = {
     force_logout = capture_errors(function (self)
         assert_min_role(self, 'moderator')
         assert_user_exists(self)
+        -- Same hierarchy as for roles: see Users >> can_force_logout.
+        if not self.current_user:can_force_logout(self.queried_user) then
+            yield_error(err.auth)
+        end
         rotate_token_and_sync_session(self, self.queried_user)
         return jsonResponse({
             title = 'Sessions terminated',
