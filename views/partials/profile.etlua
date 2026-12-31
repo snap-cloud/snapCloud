@@ -95,6 +95,7 @@
                                 <%- locale.get(role) %>
                             </button></li>
                             <% end end %>
+                            <% if settable.banned or item.role == 'banned' then %>
                             <li><hr class="dropdown-divider"></li>
                             <li><button type="button" class="dropdown-item text-danger"
                                 onclick="cloud.post(
@@ -105,6 +106,7 @@
                                 <i class="fa fa-fw<%- item.role == 'banned' and ' fa-check' or '' %>"></i>
                                 <%- locale.get('banned') %>
                             </button></li>
+                            <% end %>
                         </ul>
                     </div>
                 </div>
