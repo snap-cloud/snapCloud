@@ -70,6 +70,7 @@
         </li>
         <% end %>
         <% if not zombie and current_user:has_min_role('moderator') then %>
+        <% local assignable_roles = current_user:assignable_roles(item) %>
         <li class="list-group-item p-0">
             <div class="d-flex">
                 <div class="py-2 px-3 d-flex align-items-center" style="flex:3">
@@ -82,9 +83,41 @@
                         </button>
                         <ul class="dropdown-menu">
                             <li><h6 class="dropdown-header"><%- locale.get('update_role') %></h6></li>
-                            <% local role_order = {'student', 'standard', 'reviewer', 'moderator', 'admin'} %>
-                            <% for _, role in ipairs(role_order) do %>
+                            <% if item.role == 'student' then %>
+                            <li><span class="dropdown-item-text">
+                                <i class="fa fa-fw fa-check"></i>
+                                <%- locale.get('student') %>
+                            </span></li>
+                            <% elseif current_user:can_make_student(item) then %>
                             <li><button type="button" class="dropdown-item"
+                                onclick="
+                                    prompt(
+                                        <%- util.js_string(locale.get('student_creator_prompt', item.username, { escape = false })) %>,
+                                        creator => {
+                                            cloud.post(
+                                                <%- util.js_string(item:api_path('make_student')) %>,
+                                                null,
+                                                { creator: creator }
+                                            );
+                                        },
+                                        nop
+                                    );
+                                ">
+                                <i class="fa fa-fw"></i>
+                                <%- locale.get('student') %>&hellip;
+                            </button></li>
+                            <% end %>
+                            <% if #assignable_roles == 0 then %>
+                            <li><span class="dropdown-item-text text-body-secondary">
+                                <%- locale.get('role_locked') %>
+                            </span></li>
+                            <% end %>
+                            <% for _, role in ipairs(assignable_roles) do %>
+                            <% if role == 'banned' then %>
+                            <li><hr class="dropdown-divider"></li>
+                            <% end %>
+                            <li><button type="button"
+                                class="dropdown-item<%- role == 'banned' and ' text-danger' or '' %>"
                                 onclick="cloud.post(
                                     <%- util.js_string(item:api_path('set_role')) %>,
                                     null,
@@ -94,16 +127,6 @@
                                 <%- locale.get(role) %>
                             </button></li>
                             <% end %>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><button type="button" class="dropdown-item text-danger"
-                                onclick="cloud.post(
-                                    <%- util.js_string(item:api_path('set_role')) %>,
-                                    null,
-                                    { username: <%- util.js_string(item.username) %>, role: 'banned' }
-                                );">
-                                <i class="fa fa-fw<%- item.role == 'banned' and ' fa-check' or '' %>"></i>
-                                <%- locale.get('banned') %>
-                            </button></li>
                         </ul>
                     </div>
                 </div>
@@ -241,6 +264,17 @@
 
                 <% if show_danger_group then %>
                 <% if need_divider then %><li><hr class="dropdown-divider"></li><% end %>
+                <% if not zombie then %>
+                <li><a class="dropdown-item text-danger" role="button"
+                    onclick="
+                        confirm(
+                            <%- util.js_string(locale.get('confirm_logout_all_sessions', item.username)) %>,
+                            () => {
+                                cloud.post(<%- util.js_string(item:api_path('force_logout')) %>);
+                            }
+                        );
+                    "><%- locale.get('logout_all_sessions') %></a></li>
+                <% end %>
                 <li><a class="dropdown-item text-danger delete" role="button"
                     onclick="
                         confirm(

@@ -57,6 +57,10 @@ err = {
     invalid_project_data = {
         msg = 'The project data could not be read',
         status = 400 },
+    invalid_student_creator = {
+        msg = 'A student account must belong to an existing teacher account.',
+        status = 400
+    },
     nonexistent_user =
         { msg = 'No user with this username exists', status = 404 },
     nonexistent_email =
@@ -202,49 +206,10 @@ assert_admin = function (self, message)
 end
 
 assert_can_set_role = function (self, role)
-    -- TODO use a numeric lookup table like in models >> User >> has_min_role
-    local can_set = {
-        admin = {
-            admin =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            moderator =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            reviewer =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            standard =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            banned =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true }
-        },
-        moderator = {
-            admin = {}, moderator = {},
-            reviewer =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true },
-            standard =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true },
-            banned =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true }
-        },
-        reviewer = {
-            admin = {}, moderator = {}, reviewer = {}, banned = {},
-            standard = { reviewer = true, standard = true }
-        },
-        standard =
-            { admin = {}, moderator = {}, reviewer = {}, standard = {},
-                banned = {} },
-        banned =
-            { admin = {}, moderator = {}, reviewer = {}, standard = {},
-                banned = {} }
-    }
-    if not can_set[self.current_user.role][self.queried_user.role][role] then
+    -- The rules live in models >> Users >> assignable_roles, which the user
+    -- admin UI also uses to decide which roles to offer.
+    assert_current_user_logged_in(self)
+    if not self.current_user:can_assign_role(self.queried_user, role) then
         yield_error(err.auth)
     end
 end
