@@ -537,20 +537,41 @@ ProjectController = {
                 tostring(self.params.original_username),
                 tostring(self.params.original_projectname)
             )
-        if original_project then
-            -- remixes has a primary key on (original, remixed); marking the
-            -- same remix twice is a no-op rather than an error.
-            db.insert('remixes', {
-                original_project_id = original_project.id,
-                remixed_project_id = project.id,
-                -- A remix dates from when the remixing project was created.
-                created = project.created
-            }, { on_conflict = 'do_nothing' })
-            -- The remix may itself have been remixed before it was linked
-            -- to its original, so flag its whole subtree, not just itself.
-            if original_project.likely_class_work then
-                Projects:set_class_work_tree(project.id, true)
-            end
+        -- A moderator links whichever original they name, private ones
+        -- included. An owner may only name an original they can see, and
+        -- hears the same about a private one as about one that is not there.
+        if not original_project or not (
+                self.current_user:has_min_role('moderator') or
+                original_project.ispublic or original_project.ispublished or
+                original_project.username == self.current_user.username) then
+            yield_error(err.nonexistent_project)
+        end
+        -- Keep loops out of the remix tree: a project is not a remix of
+        -- itself, nor of a project already marked as a remix of it.
+        if original_project.id == project.id or db.select(
+                [[1 FROM remixes
+                    WHERE original_project_id = ? AND remixed_project_id = ?
+                    LIMIT 1]],
+                project.id, original_project.id)[1] then
+            yield_error({
+                msg = 'A project cannot be a remix of itself, ' ..
+                    'or of one of its own remixes',
+                status = 400
+            })
+        end
+
+        -- remixes has a primary key on (original, remixed); marking the
+        -- same remix twice is a no-op rather than an error.
+        db.insert('remixes', {
+            original_project_id = original_project.id,
+            remixed_project_id = project.id,
+            -- A remix dates from when the remixing project was created.
+            created = project.created
+        }, { on_conflict = 'do_nothing' })
+        -- The remix may itself have been remixed before it was linked
+        -- to its original, so flag its whole subtree, not just itself.
+        if original_project.likely_class_work then
+            Projects:set_class_work_tree(project.id, true)
         end
 
         return okResponse()
