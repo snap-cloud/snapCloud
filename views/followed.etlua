@@ -22,5 +22,7 @@ else
 %></span>
 <% end %>
 
-<a class="btn btn-primary mr-3" href="/followed_users"><%= locale.get('followed_users') %></a>
-<a class="btn btn-primary mr-3" href="/my_followers"><%= locale.get('follower_users') %></a>
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <a class="btn btn-primary" href="/followed_users"><%= locale.get('followed_users') %></a>
+    <a class="btn btn-primary" href="/my_followers"><%= locale.get('follower_users') %></a>
+</div>
