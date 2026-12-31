@@ -120,12 +120,16 @@ end
 -- change) and move it to the current signature.
 --
 -- A cookie signed the previous way gets as little trust as possible. Only
--- two fields are taken from it: the remember token, which logs
--- nobody in unless it matches a user row, and the "remember me" flag, which
--- only sets the cookie lifetime. Everything else is dropped and rebuilt
--- from the database. Writing to self.session makes lapis send the cookie
+-- three fields are taken from it: the remember token, which logs
+-- nobody in unless it matches a user row, the "remember me" flag, which
+-- only sets the cookie lifetime, and the chosen language, when it is one we
+-- have. Everything else is dropped and rebuilt from the database. That
+-- includes an admin's "become user" state: they stay logged in as the user
+-- they became, and log out and in again to return to their own account. Writing to self.session makes lapis send the cookie
 -- again, signed the current way, so this runs once per browser.
-local OLD_SECRET = os.getenv('SESSION_SECRET_OLD') or config.secret
+-- A variable that is set but empty counts as unset.
+local OLD_SECRET = os.getenv('SESSION_SECRET_OLD')
+if not OLD_SECRET or OLD_SECRET == '' then OLD_SECRET = config.secret end
 
 function cookies.upgrade_old_session(self)
     if not OLD_SECRET or self.session.remember_token then return end
@@ -139,6 +143,12 @@ function cookies.upgrade_old_session(self)
         return package.loaded.util.from_json(ngx.decode_base64(msg))
     end)
     if not ok or type(old) ~= 'table' then return end
+    -- The language applies to visitors who are not logged in as well.
+    local locales = (package.loaded.locale or {}).locales or {}
+    if type(old.locale) == 'string' and locales[old.locale] and
+            not self.session.locale then
+        self.session.locale = old.locale
+    end
     if type(old.remember_token) ~= 'string' then return end
     self.session.remember_token = old.remember_token
     self.session.persist_session =
