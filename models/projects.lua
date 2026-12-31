@@ -25,6 +25,7 @@ local db = package.loaded.db
 local Model = package.loaded.Model
 
 local escape = require('lapis.util').escape
+local canonical_url = require('lib.util').canonical_url
 local disk = package.loaded.disk
 
 -- Generated schema dump: (do not edit)
@@ -178,22 +179,6 @@ local ActiveProjects = Model:extend('active_projects', {
         -- For some small % of requests the host is nil.
         local domain = ngx.var.http_host or 'snap.berkeley.edu'
         local base = ngx and ngx.var and ngx.var.scheme .. '://' .. domain .. '/' or ''
-        -- Embed code is pasted into other sites, so it names this site's
-        -- public address. In order: CLOUD_URL when it is set; the server's
-        -- HOSTNAME, over https; and where neither is set (HOSTNAME is
-        -- localhost on a development machine), the address this request
-        -- came to.
-        local config = package.loaded.config
-        local site = config.cloud_url
-        if not site or site == '' then
-            local hostname = config.hostname
-            if hostname and hostname ~= '' and hostname ~= 'localhost' then
-                site = 'https://' .. hostname
-            else
-                site = base
-            end
-        end
-        site = site:gsub('/+$', '')
         base = base .. (dev_version and 'snap/dev/' or 'snap/') .. 'snap.html'
         local urls = {
             viewer = base ..
@@ -208,9 +193,11 @@ local ActiveProjects = Model:extend('active_projects', {
             site = '/project?username=' .. escape(self.username) ..
                 '&projectname=' .. escape(self.projectname),
             author = '/user?username=' .. escape(self.username),
-            embed = site .. '/embed?projectname=' ..
+            -- Embed code is pasted into other sites, so it names this
+            -- site's public address, like the links we email.
+            embed = canonical_url('/embed?projectname=' ..
                 escape(self.projectname) .. '&username=' ..
-                escape(self.username)
+                escape(self.username))
         }
         return urls[purpose]
     end,
