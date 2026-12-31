@@ -134,10 +134,17 @@ function confirmFlag () {
                                 '.js-flag-notes').value
                         }
                     );
-                }
+                },
+                nop,
+                null,
+                { done: '<%- locale.get('flag_project') %>', danger: true }
             );
         },
-        confirmTitle('<%= locale.get('flag_project') %>')
+        {
+            title: '<%- locale.get('flag_project') %>',
+            done: '<%- locale.get('continue') %>',
+            danger: true
+        }
     );
 }
 

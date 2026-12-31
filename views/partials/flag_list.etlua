@@ -47,7 +47,8 @@
                     null,
                     { flagger: flagger }
                 );
-            }
+            },
+            { done: 'Remove flag', warning: true }
         );
     };
     function confirmBadFlag (flagger) {
@@ -60,7 +61,8 @@
                     null,
                     { flagger: flagger, report: true }
                 );
-            }
+            },
+            { done: 'Remove and report', warning: true }
         );
     };
     </script>
