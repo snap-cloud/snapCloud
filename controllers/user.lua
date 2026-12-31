@@ -324,8 +324,23 @@ UserController = {
         -- Tell the previous address, so that the account's owner hears about
         -- a change they did not make. The change is already saved, so a mail
         -- failure must not turn this into an error response.
-        if old_email and old_email ~= '' and
-                old_email:lower() ~= tostring(user.email):lower() then
+        --
+        -- Not when that address belongs to whoever made the change, or to
+        -- the teacher who created the account: a learner created without an
+        -- email carries its teacher's address, which has lost nothing, and
+        -- the notice ("no longer associated with your account") would be
+        -- false.
+        local previous = old_email and old_email:lower() or ''
+        local function has_previous_address(account)
+            return account and account.email and
+                account.email:lower() == previous or false
+        end
+        local creator = user.creator_id and
+            Users:find({ id = user.creator_id })
+        if previous ~= '' and
+                previous ~= tostring(user.email):lower() and
+                not has_previous_address(self.current_user) and
+                not has_previous_address(creator) then
             pcall(
                 send_mail,
                 old_email,
