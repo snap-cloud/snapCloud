@@ -256,8 +256,12 @@ CollectionController = {
 
         -- The thumbnail is a project's stage image: only take it from a
         -- project that exists and that this user is allowed to see.
+        -- (Without a project_id there is nothing to look up, and an empty
+        -- condition makes Model:find raise.)
         local project = assert_project_is_visible(
-            self, Projects:find({ id = self.params.project_id }))
+            self,
+            self.params.project_id and
+                Projects:find({ id = self.params.project_id }) or nil)
 
         collection:update({ thumbnail_id = project.id })
         collection.thumbnail =

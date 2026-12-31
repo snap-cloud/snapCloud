@@ -760,11 +760,15 @@ ProjectController = {
                     tostring(self.params.projectname)
                 )
 
-            -- The original may have been deleted since it was opened; then
-            -- there is nothing to link to. remixID comes from the request,
-            -- so only link to a project this user is allowed to see.
-            local original =
-                original_id and Projects:find({ id = original_id })
+            -- The original may have been deleted for good since it was
+            -- opened; then there is nothing to link to. A project that is
+            -- only in the trash still counts (it may be restored), so read
+            -- the projects table and not the view of active projects.
+            -- remixID comes from the request, so only link to a project
+            -- this user is allowed to see.
+            local original_row = original_id and db.select(
+                '* FROM projects WHERE id = ? LIMIT 1', original_id)[1]
+            local original = original_row and Projects:load(original_row)
             if original and original:is_visible_to(self.current_user) then
                 Remixes:create({
                     original_project_id = original_id,
