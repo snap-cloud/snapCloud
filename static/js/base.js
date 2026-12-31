@@ -58,7 +58,7 @@ function genericError (errorString, title, isHtml) {
     doneLoading();
     alert(
         serverMessageHtml(errorString || 'Unknown error', isHtml),
-        { title: localizer.localize(title || 'Error') }
+        { title: localizer.localize(title || 'Error'), error: true }
     );
     console.error(errorString);
 };
@@ -193,7 +193,7 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
         errorMessage => {
             alert(
                 serverMessageHtml(errorMessage),
-                { title: localizer.localize('Error') },
+                { title: localizer.localize('Error'), error: true },
                 Cloud.redirect
             )
         },
