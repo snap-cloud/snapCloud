@@ -179,10 +179,20 @@ local ActiveProjects = Model:extend('active_projects', {
         local domain = ngx.var.http_host or 'snap.berkeley.edu'
         local base = ngx and ngx.var and ngx.var.scheme .. '://' .. domain .. '/' or ''
         -- Embed code is pasted into other sites, so it names this site's
-        -- public address: CLOUD_URL when it is set, and otherwise the
-        -- address this request came to (a development or staging server).
-        local site = package.loaded.config.cloud_url
-        if not site or site == '' then site = base end
+        -- public address. In order: CLOUD_URL when it is set; the server's
+        -- HOSTNAME, over https; and where neither is set (HOSTNAME is
+        -- localhost on a development machine), the address this request
+        -- came to.
+        local config = package.loaded.config
+        local site = config.cloud_url
+        if not site or site == '' then
+            local hostname = config.hostname
+            if hostname and hostname ~= '' and hostname ~= 'localhost' then
+                site = 'https://' .. hostname
+            else
+                site = base
+            end
+        end
         site = site:gsub('/+$', '')
         base = base .. (dev_version and 'snap/dev/' or 'snap/') .. 'snap.html'
         local urls = {
