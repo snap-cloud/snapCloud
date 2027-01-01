@@ -43,7 +43,7 @@ local validation = package.loaded.validation
 local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
 local assert_can_edit_project = validation.assert_can_edit_project
-local assert_can_view_project = validation.assert_can_view_project
+local assert_project_visible = validation.assert_project_visible
 local order_by_clause = validation.order_by_clause
 local search = require('lib.search')
 local rawResponse = require('responses').rawResponse
@@ -547,7 +547,7 @@ ProjectController = {
         local project = assert_can_edit_project(
             self, Projects:find({ id = self.params.id }))
 
-        local original_project = assert_can_view_project(
+        local original_project = assert_project_visible(
             self,
             Projects:find(
                 tostring(self.params.original_username),
