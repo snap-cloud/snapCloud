@@ -69,7 +69,7 @@ num_pages = num_pages or math.ceil(#items / items_per_page)
                 'views.partials.grid_filters',
                 {
                     filter_descriptors = filter_descriptors,
-                    column_class = 'col-12 col-md'
+                    column_class = 'col-6 col-md'
                 }
             )
         end %>
