@@ -771,6 +771,8 @@ UserController = {
     learners = capture_errors(function (self)
         self.fields = 'username, created, email, creator_id, id, role, is_teacher, verified'
         self.search_email = true
+        self.params.order = order_by_clause(
+            self.params.filter_order_by, sortable_columns, 'created DESC')
         return UserController.run_query(
             self,
             db.interpolate_query(
