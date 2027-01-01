@@ -10,6 +10,19 @@ render(
         items_per_row = 3,
         with_search = true,
         show_if_empty = true,
+        filter_column_class = 'col-auto',
+        filter_descriptors = {
+            {
+                selector = 'order_by',
+                label = locale.get('sort_by'),
+                options = {
+                    { label = 'Newest', value = 'created DESC' },
+                    { label = 'Oldest', value = 'created ASC' },
+                    { label = 'Username A-Z', value = 'username ASC' },
+                    { label = 'Username Z-A', value = 'username DESC' },
+                }
+            }
+        },
         item_params = {
             show_project_count = true
         }
