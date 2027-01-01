@@ -9,7 +9,7 @@
             location.href = url.href;">
         <% for _, option in pairs(filter.options) do %>
           <option value="<%= option.value %>"
-              <%- (params['filter_' .. filter.selector] == option.value)
+              <%- (params['filter_' .. filter.selector] == tostring(option.value))
                   and 'selected' or '' %>
             ><%= option.label %></option>
           <% end %>
