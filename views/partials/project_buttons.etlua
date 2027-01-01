@@ -81,7 +81,7 @@ function embedDialog () {
 </iframe>`.replace(/\s+|\n/g, ' ').trim();
     };
     dialog(
-        "<%= locale.get('embed_title') %>",
+        <%- util.js_string(locale.get('embed_title')) %>,
         '<%- package.loaded.dialog('embed_form') %>',
         nop,
         nop,
@@ -99,7 +99,7 @@ function embedDialog () {
 <% if current_user then %>
 function collectDialog () {
     dialog(
-        "<%= locale.get('collect_title') %>",
+        <%- util.js_string(locale.get('collect_title')) %>,
         '<%- package.loaded.dialog(
             'collect',
             { current_user = current_user }) %>',
@@ -120,7 +120,7 @@ function confirmFlag () {
         "<p class='text-start'><%- locale.get('flag_prewarning', '<br>', { escape = false }) %></p>",
         () => {
             dialog(
-                "<%- locale.get('choose_flag_reason') %>",
+                <%- util.js_string(locale.get('choose_flag_reason')) %>,
                 '<%- package.loaded.dialog('flag_reason') %>',
                 () => {
                     var form =
@@ -139,12 +139,12 @@ function confirmFlag () {
                 },
                 nop,
                 null,
-                { done: '<%- locale.get('flag_project') %>', danger: true }
+                { done: <%- util.js_string(locale.get('flag_project')) %>, danger: true }
             );
         },
         {
-            title: '<%- locale.get('flag_project') %>',
-            done: '<%- locale.get('continue') %>',
+            title: <%- util.js_string(locale.get('flag_project')) %>,
+            done: <%- util.js_string(locale.get('continue')) %>,
             danger: true
         }
     );

@@ -171,7 +171,7 @@
                 <li><a class="dropdown-item" role="button"
                     onclick="
                         prompt(
-                            '<%- locale.get('new_email') %>',
+                            <%- util.js_string(locale.get('new_email')) %>,
                             email => {
                                 cloud.post(
                                     <%- util.js_string(item:api_path('change_email')) %>,
@@ -217,7 +217,7 @@
                 <li><a class="dropdown-item" role="button"
                     onclick="
                         dialog(
-                            '<%- locale.get('compose_email') %>',
+                            <%- util.js_string(locale.get('compose_email')) %>,
                             '<%= package.loaded.dialog('compose_email') %>',
                             () => {
                                 var form =
