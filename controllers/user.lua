@@ -857,8 +857,6 @@ UserController = {
     -- the teacher named by the `creator` param. Students can't be made via
     -- set_role, since a student account needs a teacher to belong to.
     make_student = capture_errors(function (self)
-        -- Someone is logged in, and the account named in the URL exists.
-        -- Who may do this is the model's call: Users >> can_make_student.
         assert_current_user_logged_in(self)
         assert_user_exists(self)
         if not self.current_user:can_make_student(self.queried_user) then
@@ -887,8 +885,6 @@ UserController = {
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
-        -- Someone is logged in, and the account named in the URL exists.
-        -- Who may do this is the model's call: Users >> can_force_logout.
         assert_current_user_logged_in(self)
         assert_user_exists(self)
         if not self.current_user:can_force_logout(self.queried_user) then
