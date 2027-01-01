@@ -177,6 +177,7 @@ local locale = {
     ok = "Ok",
     cancel = "Cancel",
     confirm = "Confirm",
+    continue = "Continue",
 
     -- Explore page
     -- ============

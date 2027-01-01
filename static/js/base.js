@@ -58,7 +58,7 @@ function genericError (errorString, title, isHtml) {
     doneLoading();
     alert(
         serverMessageHtml(errorString || 'Unknown error', isHtml),
-        { title: escapeHtml(localizer.localize(title || 'Error')) }
+        { title: localizer.localize(title || 'Error'), error: true }
     );
     console.error(errorString);
 };
@@ -158,7 +158,7 @@ Cloud.redirect = function (response) {
         if (response.title || response.message) {
             alert(
                 serverMessageHtml(response.message, response.html),
-                { title: escapeHtml(localizer.localize(response.title)) },
+                { title: localizer.localize(response.title) },
                 () => Cloud.goTo(response.redirect)
             );
         } else {
@@ -196,7 +196,7 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
             if (response && response.title) {
                 alert(
                     serverMessageHtml(response.message, response.html),
-                    { title: escapeHtml(localizer.localize(response.title)) },
+                    { title: localizer.localize(response.title) },
                     function () { onSuccess.call(this, response) }
                 );
             } else {
@@ -206,7 +206,7 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
         errorMessage => {
             alert(
                 serverMessageHtml(errorMessage),
-                { title: escapeHtml(localizer.localize('Error')) },
+                { title: localizer.localize('Error'), error: true },
                 Cloud.redirect
             )
         },
