@@ -13,14 +13,14 @@
                 title="<%= locale.get('unbookmark') %>"
                 onclick="cloud.delete(
                 '/project/<%= project.id %>/bookmark/<%= current_user.id %>')"
-            ><i class="fas fa-heart"></i></button>
+            ><i class="fas fa-bookmark"></i></button>
         <% else %>
             <button class="btn btn-outline-dark bookmark" type="button"
                 aria-label="<%= locale.get('bookmark') %>"
                 title="<%= locale.get('bookmark') %>"
                 onclick="cloud.post(
                 '/project/<%= project.id %>/bookmark/<%= current_user.id %>')"
-            ><i class="far fa-heart"></i></button>
+            ><i class="far fa-bookmark"></i></button>
         <% end %>
     <% end %>
     <a class="btn btn-primary open" target="_blank"
@@ -65,7 +65,9 @@
 function embedDialog () {
     function update (form) {
         let base_embed_url = <%- util.js_string(project:url_for('embed')) %>,
-            project_name = <%- util.js_string(project.projectname) %>,
+            // The title lands inside an HTML attribute in the copied code.
+            project_name = escapeHtml(
+                <%- util.js_string(project.projectname) %>),
             options = Object.values(
                 form.querySelectorAll('input[type="checkbox"]:checked')
             ).map(input => `${input.value}=true`).join('&'),

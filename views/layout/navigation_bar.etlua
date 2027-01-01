@@ -1,5 +1,8 @@
 <nav class="navbar navbar-expand-lg fixed-top" data-bs-theme="dark" aria-label="main nav">
-  <!-- TODO-A11Y: Add a skip to main link up here. -->
+  <a href="#main-content"
+    class="btn btn-light visually-hidden-focusable position-absolute top-0 start-0 m-2 z-3">
+    <%= locale.get('skip_to_main') %>
+  </a>
   <div class="container-lg">
     <a class="navbar-brand" href="/" aria-label="Snap! home page">
       <img src="/static/img/snap-logo-color.svg" height="40" class="logo clickable" alt="">
@@ -93,7 +96,7 @@
                 </a>
               </li>
               <% if current_user:isadmin() or current_user.is_teacher then %>
-              <li class="no-hover"><hr class="dropdwon-divider"></li>
+              <li class="no-hover"><hr></li>
               <% end %>
               <% if current_user:isadmin() then %>
               <li class="admin">
@@ -109,7 +112,7 @@
                 </a>
               </li>
               <% end %>
-              <li class="no-hover"><hr class="dropdwon-divider"></li>
+              <li class="no-hover"><hr></li>
               <li>
                 <a class="dropdown-item my-profile" href="/profile">
                   <%- locale.get('my_profile') %>
@@ -136,7 +139,7 @@
             <i class="fas fa-globe" aria-hidden="true"></i>
           </a>
           <ul class="dropdown-menu languages">
-            <% for _, each in pairs(locale.locales) do %>
+            <% for _, each in ipairs(locale.languages) do %>
               <li><a class="dropdown-item clickable"
                 onclick="cloud.post('/set_locale', Cloud.redirect, { locale: '<%= each.lang_code %>', redirect: location.href });">
                 <%= each.lang_name %>

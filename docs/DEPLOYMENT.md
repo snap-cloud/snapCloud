@@ -14,8 +14,22 @@ served from the locations defined in [`nginx.conf.d/snap-ide.conf`](../nginx.con
 | ----------------------- | ---------------------- | --------------------------------------- |
 | `~/snapCloud/snap/`     | `/snap/`               | The latest tagged Snap! release         |
 | `~/snap-versions/dev/`  | `/versions/dev/`       | `origin/dev` (development version)      |
-| `~/snap-versions/previous/` | `/versions/previous/` | A symlink to `vXX/`, a fixed copy of the previous major version. Updated by hand (see below) |
-| `~/snap-versions/vNN/`  | `/versions/vNN/`       | Fixed copies of older major versions. The current major is a symlink to `../snap` |
+
+Old major versions are **not** served from this server. They can't be
+patched, so they live on a separate origin, <https://versions.snap.berkeley.edu>,
+which is GitHub Pages serving the
+[`snap-cloud/versions`](https://github.com/snap-cloud/versions) repo. That
+host shares no cookies with snap.berkeley.edu and must stay out of
+[`cors.lua`](../cors.lua), so an old editor can't act on a signed-in
+user's account.
+
+| URL here                  | Goes to                                         |
+| ------------------------- | ----------------------------------------------- |
+| `/versions`               | The list of versions ([`views/static/versions.etlua`](../views/static/versions.etlua)) |
+| `/versions/vNN/…`         | `https://versions.snap.berkeley.edu/vNN/…`      |
+| `/versions/previous/…`    | `https://versions.snap.berkeley.edu/vXX/…` (the previous major) |
+| `/versions/vYY/…`         | `/snap/…` (the current major)                   |
+| `/versions/vNN/sw.js`     | [`static/js/retired-sw.js`](../static/js/retired-sw.js), which unregisters the service worker an old version installed here |
 
 `bin/update-snap` refreshes the first two: it `git fetch`es each
 checkout, switches to the right ref, and then runs `bin/compress`
@@ -29,44 +43,25 @@ resets to `origin/dev`. To update it between releases, run
 
 `bin/deploy` does the equivalent for `~/snapCloud/static/` itself.
 
-### Updating `/versions/previous`
+### After a new major version of Snap!
 
-`/versions/previous` must be updated by hand after each new major
-version of Snap!, so that it serves the latest patch of the previous
-major version. This happens about once a year, so there is no script.
+This happens about once a year, so there is no script. Below, `XX` is
+the major version that just became "previous" and `YY` is the new one
+(for example `XX=12`, `YY=13`).
 
-Below, `XX` is the major version that just became "previous" and `YY`
-is the new one (for example `XX=12`, `YY=13`). Until now `vXX` was a
-symlink to `../snap`.
+1. Add the last `XX` patch to the
+   [`snap-cloud/versions`](https://github.com/snap-cloud/versions) repo
+   as `vXX/`, and update the version numbers in its `redirect.js`. Its
+   README has the steps. Wait for GitHub Pages to publish it.
 
-1. Replace the `vXX` symlink with a clean copy of the last `XX` patch,
-   taken from the GitHub release zip (not a git checkout):
+2. In [`nginx.conf.d/snap-ide.conf`](../nginx.conf.d/snap-ide.conf),
+   change the current major to `vYY` and the previous one to `vXX`.
 
-   ```bash
-   cd ~/snapCloud/snap-versions
-   curl -L -o vXX.zip https://github.com/jmoenig/Snap/archive/refs/tags/vXX.Y.Z.zip
-   unzip -q vXX.zip            # creates Snap-XX.Y.Z/
-   rm vXX                      # the old symlink to ../snap
-   mv Snap-XX.Y.Z vXX && rm vXX.zip
-   ~/snapCloud/bin/compress vXX
-   ```
+3. On the versions page
+   ([`views/static/versions.etlua`](../views/static/versions.etlua)),
+   update `current` and the "current version" sentence.
 
-2. Point the `previous` symlink at it:
-
-   ```bash
-   ln -sfn vXX/ previous
-   ```
-
-3. Create a `vYY` symlink to the current release checkout:
-
-   ```bash
-   ln -s ../snap vYY
-   ```
-
-4. Update the version number on the versions page
-   ([`views/static/versions.etlua`](../views/static/versions.etlua)):
-   the "current version" sentence and the upper bound of the list, then
-   deploy.
+4. Deploy.
 
 Check `https://snap.berkeley.edu/versions/previous/`,
 `/versions/vXX/` and `/versions/vYY/` afterwards.
@@ -78,7 +73,7 @@ Gzip is configured **once**, at the `http { }` level in
 
 ```nginx
 gzip on;              # on-the-fly compression for dynamic responses
-gzip_static on;       # serve a precompressed .gz sibling when present
+gzip_static ${{GZIP_STATIC}}; # serve a precompressed .gz sibling when present
 gzip_min_length 1000; # don't bother for tiny responses
 gzip_proxied any;
 gzip_vary on;
@@ -86,10 +81,15 @@ gzip_comp_level 6;
 gzip_types *;
 ```
 
+`gzip_static` is `on` in staging and production and `off` in development
+and test (`gzip_static` in [`config.lua`](../config.lua)): nothing
+regenerates the `.gz` files locally, so a stale one would be served in
+place of a file you just edited.
+
 Because these directives live at the http level, every server / location
 inherits them — including:
 
-- `/snap/` and `/versions/` — Snap! checkouts, pre-compressed by
+- `/snap/` and `/versions/dev/` — Snap! checkouts, pre-compressed by
   `bin/compress`. `gzip_static` serves the `.gz` directly.
 - `/static/` — Snap!Cloud's own CSS/JS/SVG, pre-compressed by
   `bin/compress` during `bin/deploy`.
@@ -369,6 +369,21 @@ a `listen` line or a server block: it turns HTTP/2 on for every host on port
 
 ```bash
 curl -s -o /dev/null -w '%{http_version}\n' --http2 https://snap.berkeley.edu/   # 2 when on, 1.1 when off
+```
+
+### TLS settings
+
+The TLS settings are in `nginx.conf.d/ssl-shared.conf`, based on Mozilla's
+["intermediate" configuration](https://ssl-config.mozilla.org/#server=nginx&config=intermediate).
+OpenSSL comes with OpenResty, so `bin/update-openresty` updates it too.
+
+`ssl_ecdh_curve` puts `X25519MLKEM768`, the post-quantum key exchange, first.
+It needs OpenSSL 3.5+ (nginx won't start otherwise). Certificates and TLS 1.2
+connections are not post-quantum. To check a server, with OpenSSL 3.5+:
+
+```bash
+openssl s_client -connect snap.berkeley.edu:443 </dev/null 2>/dev/null | grep 'Negotiated TLS1.3 group'
+# Negotiated TLS1.3 group: X25519MLKEM768
 ```
 
 ### New release alerts
