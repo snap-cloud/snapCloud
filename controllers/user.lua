@@ -852,8 +852,9 @@ UserController = {
         if not self.current_user:can_make_student(self.queried_user) then
             yield_error(err.auth)
         end
-        local creator =
-            assert_exists(Users:find_by_username(self.params.creator))
+        local creator = assert_exists(
+            Users:find_by_username(self.params.creator),
+            err.invalid_student_creator)
         if not creator:can_teach(self.queried_user) then
             yield_error(err.invalid_student_creator)
         end
