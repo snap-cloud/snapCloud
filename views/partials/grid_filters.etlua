@@ -1,6 +1,6 @@
 <div class="row g-2">
   <% for _, filter in ipairs(filter_descriptors) do %>
-    <div class="input-group col">
+    <div class="input-group <%= column_class or 'col' %>">
       <label class="input-group-text" for="<%= filter.selector %>"><%= filter.label %></label>
       <script>var url = new URL(location.href);</script>
       <select class="form-select" name="<%= filter.selector %>" id="<%= filter.selector %>"
