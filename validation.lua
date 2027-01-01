@@ -292,18 +292,6 @@ assert_can_delete = function (self, item)
     end
 end
 
--- project is the loaded record, or nil when it was not found.
-local assert_can_edit_project = function (self, project)
-    assert_current_user_logged_in(self)
-    if not project then
-        yield_error(err.nonexistent_project)
-    end
-    if not project:is_editable_by(self.current_user) then
-        yield_error(err.auth)
-    end
-    return project
-end
-
 assert_project_exists = function (self, project)
     local proj = self.project or project
     if not proj then
@@ -647,7 +635,6 @@ end
 return {
     assert_exists = assert_exists,
     assert_current_user_logged_in = assert_current_user_logged_in,
-    assert_can_edit_project = assert_can_edit_project,
     is_likely_course_work = is_likely_course_work,
     validate_token = validate_token,
     order_by_clause = order_by_clause,

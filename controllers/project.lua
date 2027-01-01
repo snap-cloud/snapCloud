@@ -42,7 +42,6 @@ local validation = package.loaded.validation
 
 local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
-local assert_can_edit_project = validation.assert_can_edit_project
 local order_by_clause = validation.order_by_clause
 local search = require('lib.search')
 local rawResponse = require('responses').rawResponse
@@ -543,8 +542,12 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        local project = assert_can_edit_project(
+        assert_current_user_logged_in(self)
+        local project = assert_can_view_project(
             self, Projects:find({ id = self.params.id }))
+        if not project:can_be_marked_as_remix_by(self.current_user) then
+            yield_error(err.auth)
+        end
 
         local original_project = assert_can_view_project(
             self,
