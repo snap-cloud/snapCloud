@@ -552,10 +552,9 @@ ProjectController = {
                 tostring(self.params.original_projectname)
             )
         -- The project must be the caller's to edit; the original only has to
-        -- be one they can see. Moderators may link any original.
-        if not original_project or not (
-                self.current_user:has_min_role('moderator') or
-                original_project:is_visible_to(self.current_user)) then
+        -- be one they can see.
+        if not original_project or
+                not original_project:is_visible_to(self.current_user) then
             yield_error(err.nonexistent_project)
         end
         if original_project.id == project.id or db.select(
