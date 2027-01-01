@@ -214,7 +214,10 @@ assert_can_set_role = function (self, role)
     end
 end
 
+-- Compares the session with a request parameter, so it says who is asking,
+-- not who owns the record. For ownership, load the record and ask it.
 users_match = function (self)
+    if not self.current_user then return false end
     return (self.session.username == tostring(self.params.username))
 end
 
@@ -298,16 +301,11 @@ assert_project_exists = function (self, project)
 end
 
 assert_can_view_project = function (self, project)
-    local proj = self.project or project
-    if (not proj.ispublished and not proj.ispublic
-            and not users_match(self)
-            and not (
-                (self.current_user ~= nil) and self.current_user:isadmin()
-            )
-        )
-    then
+    local proj = project or self.project
+    if not proj or not proj:is_visible_to(self.current_user) then
         yield_error(err.nonexistent_project)
     end
+    return proj
 end
 
 -- Tokens
