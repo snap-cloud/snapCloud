@@ -182,12 +182,15 @@ local ActiveUsers = Model:extend('active_users', {
             and target.creator_id == self.id
             and target.role == 'student') or false
     end,
-    -- Whether this user may end all of `target`'s sessions: their own, or
-    -- those of anybody whose role they could change. So a moderator can't
-    -- log out an admin or another moderator.
+    -- Whether this user may end all of `target`'s sessions: their own,
+    -- those of anybody whose role they could change (so a moderator can't
+    -- log out an admin or another moderator), and a teacher those of their
+    -- own students.
     can_force_logout = function (self, target)
         if not target then return false end
-        return target.id == self.id or #self:assignable_roles(target) > 0
+        return target.id == self.id
+            or #self:assignable_roles(target) > 0
+            or self:is_teacher_of(target)
     end,
     -- Whether this user may turn `target` into a student account (the
     -- make_student API, which also needs the teacher who'll own it).

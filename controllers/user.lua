@@ -873,9 +873,10 @@ UserController = {
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
-        assert_min_role(self, 'moderator')
+        assert_current_user_logged_in(self)
         assert_user_exists(self)
-        -- Same hierarchy as for roles: see Users >> can_force_logout.
+        -- Moderators by the role hierarchy, teachers over their students:
+        -- see Users >> can_force_logout.
         if not self.current_user:can_force_logout(self.queried_user) then
             yield_error(err.auth)
         end

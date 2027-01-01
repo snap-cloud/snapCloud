@@ -12,7 +12,8 @@
   )
   show_message_group = current_user:has_min_role('moderator')
   show_danger_group = current_user:has_min_role('moderator')
-  show_actions = show_admin_group or show_password_group or show_message_group or show_danger_group
+  show_logout = not zombie and current_user:can_force_logout(item)
+  show_actions = show_admin_group or show_password_group or show_message_group or show_danger_group or show_logout
 %>
 
 <div class="col-12 col-sm-6 col-md-4 mb-3">
@@ -262,9 +263,9 @@
                 <% need_divider = true %>
                 <% end %>
 
-                <% if show_danger_group then %>
+                <% if show_danger_group or show_logout then %>
                 <% if need_divider then %><li><hr class="dropdown-divider"></li><% end %>
-                <% if not zombie and current_user:can_force_logout(item) then %>
+                <% if show_logout then %>
                 <li><a class="dropdown-item text-danger" role="button"
                     onclick="
                         confirm(
@@ -275,6 +276,7 @@
                         );
                     "><%- locale.get('logout_all_sessions') %></a></li>
                 <% end %>
+                <% if show_danger_group then %>
                 <li><a class="dropdown-item text-danger delete" role="button"
                     onclick="
                         confirm(
@@ -298,6 +300,7 @@
                         );
                     "
                     ><%- locale.get('revive_usr') %></a></li>
+                <% end %>
                 <% end %>
                 <% end %>
             </ul>
