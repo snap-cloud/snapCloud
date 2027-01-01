@@ -89,7 +89,7 @@ app:before_filter(function (self)
 end)
 
 app:get('index', '/', capture_errors(cached(function (self)
-    self.snapcloud_id = Users:find({ username = 'snapcloud' }).id
+    self.snapcloud_id = Users:find_by_username('snapcloud').id
     return { render = 'index' }
 end)))
 
@@ -392,12 +392,12 @@ end))
 
 -- TODO: Should be able to consolidate these pages.
 app:get('/examples', capture_errors(cached(function (self)
-    self.snapcloud_id = Users:find({ username = 'snapcloud' }).id
+    self.snapcloud_id = Users:find_by_username('snapcloud').id
     return { render = 'examples' }
 end)))
 
 app:get('/events', capture_errors(cached(function (self)
-    self.snapcloud_id = Users:find({ username = 'snapcloud' }).id
+    self.snapcloud_id = Users:find_by_username('snapcloud').id
     return { render = 'events' }
 end)))
 
