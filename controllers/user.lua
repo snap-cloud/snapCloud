@@ -999,7 +999,7 @@ app:match(
                 -- Step 1: User clicks the reset password link in their email.
                 -- Validate the token, but do not consume it yet.
                 -- Show a confirmation page with a button to proceed.
-                local token = Tokens:find(self.params.token)
+                local token = Tokens:find({ value = tostring(self.params.token) })
                 local valid, err_response = validate_token(
                     self, token, 'password_reset')
                 if not valid then
@@ -1048,7 +1048,7 @@ app:match(
                 sha512:update(password)
                 local prehash = resty_string.to_hex(sha512:final())
 
-                local token = Tokens:find(self.params.token)
+                local token = Tokens:find({ value = tostring(self.params.token) })
                 return check_token(
                     self,
                     token,
@@ -1097,7 +1097,7 @@ app:match(
     '/verify_me/:token',
     capture_errors(
         function (self)
-            local token = Tokens:find(self.params.token)
+            local token = Tokens:find({ value = tostring(self.params.token) })
             local user_page = function (user)
                 return html_message_page(
                     self,

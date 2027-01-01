@@ -35,6 +35,27 @@ localizer.read_locales = function ()
             localizer.locales[lang_code] = locale
         end
     end
+    localizer.sort_languages()
+end
+
+-- The languages for the language menu, in alphabetical order of the name
+-- each language calls itself: { { lang_code = 'ca', lang_name = 'Català' },
+-- ... }. Built once, when the locales are read at startup, so pages don't
+-- sort on every request. Names in other scripts follow the Latin ones.
+localizer.sort_languages = function ()
+    local languages = {}
+    for lang_code, locale in pairs(localizer.locales) do
+        table.insert(languages, {
+            lang_code = locale.lang_code or lang_code,
+            lang_name = locale.lang_name or lang_code
+        })
+    end
+    table.sort(languages, function (a, b)
+        local name_a, name_b = a.lang_name:lower(), b.lang_name:lower()
+        if name_a == name_b then return a.lang_code < b.lang_code end
+        return name_a < name_b
+    end)
+    localizer.languages = languages
 end
 
 localizer.apply_params = function (string, ...)
