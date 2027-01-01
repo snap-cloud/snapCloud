@@ -1,9 +1,7 @@
 <%
---[[%>
-  alert, confirm, prompt and dialog, drawn as Bootstrap modals: the markup
-  they all share, and the script that clones it, fills it in and shows it.
-<%
-]]%>
+-- alert, confirm, prompt and dialog, drawn as Bootstrap modals: the markup
+-- they all share, and the script that clones it, fills it in and shows it.
+%>
 <template id="dialog-template"
     data-alert-title="Alert"
     data-confirm-title="<%= locale.get('confirm', { escape = false }) %>">
