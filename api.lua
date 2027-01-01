@@ -214,6 +214,10 @@ app:match(api_route('users/:username/set_role'), respond_to({
     POST = UserController.set_role
 }))
 
+app:match(api_route('users/:username/make_student'), respond_to({
+    POST = UserController.make_student
+}))
+
 app:match(api_route('users/:username/set_teacher'), respond_to({
     POST = UserController.set_teacher
 }))
