@@ -53,6 +53,11 @@ local filter_clause = validations.filter_clause
 -- Columns that requests may sort or filter users by. Anything else is
 -- rejected, as these names end up spliced straight into SQL.
 local sortable_columns = { created = true, username = true }
+-- Keep in sync with the sort dropdown in views/admin/user_admin.etlua
+local admin_sortable_columns = {
+    created = true, username = true, email = true,
+    session_count = true, last_login_at = true
+}
 -- Keep in sync with the filter dropdowns in views/admin/user_admin.etlua
 local filterable_columns = { verified = true, is_teacher = true, role = true }
 -- Local Snap!Cloud functions
@@ -82,8 +87,14 @@ UserController = {
         -- Only /user_admin sets apply_filters; every other listing built on
         -- this query, including the public /users page, ignores them.
         local filters = ''
+        local sortable = sortable_columns
         if self.apply_filters then
             filters = filter_clause(self.params, filterable_columns)
+            sortable = admin_sortable_columns
+            if self.params.filter_order_by and
+                    self.params.filter_order_by ~= '' then
+                self.params.order = self.params.filter_order_by
+            end
         end
 
         -- Only those who can already see email addresses search by them:
@@ -107,7 +118,8 @@ UserController = {
                 search_clause ..
                 filters ..
                 ' ORDER BY ' .. order_by_clause(
-                    self.params.order, sortable_columns, 'created'),
+                    self.params.order, sortable, 'created') ..
+                ' NULLS LAST',
             {
                 per_page = self.items_per_page or 15,
                 fields = self.fields or '*'
@@ -350,7 +362,7 @@ UserController = {
             )
         end
 
-        local existing_user = Users:find({ username = self.params.new_username })
+        local existing_user = Users:find_by_username(self.params.new_username)
         local existing_zombie = DeletedUsers:find({ username = self.params.new_username })
 
         if existing_user or existing_zombie then
@@ -434,23 +446,21 @@ UserController = {
             self.queried_user,
             self.params.do_not_email
         )
+        -- Admins get the link itself, as markup. The page escapes any other
+        -- message, so that one has to say it's HTML.
+        local message
+        if self.params.do_not_email then
+            message = package.loaded.dialog(
+                'reset_password_link', { url = token_url })
+        else
+            message = 'A link to reset your password has been sent to your ' ..
+                'email address for your account.'
+        end
+
         return jsonResponse({
             title = 'Password reset',
-            message =
-                (self.params.do_not_email and
-                    ('Use this link to reset this user\'s password:' ..
-                    '<div class="d-flex gap-2 align-items-center mt-2"' ..
-                    ' style="max-width:480px">' ..
-                    '<input class="form-control form-control-sm" readonly' ..
-                    ' value="' .. token_url .. '">' ..
-                    '<button class="btn btn-sm btn-outline-secondary" type="button"' ..
-                    ' onclick="navigator.clipboard.writeText(' ..
-                    'this.previousElementSibling.value)">' ..
-                    'Copy</button></div>')
-                or
-                    ('A link to reset your password has been sent to your ' ..
-                    'email address for your account.')
-                ),
+            message = message,
+            html = not not self.params.do_not_email,
             redirect = self:build_url('/')
         })
     end),
@@ -595,7 +605,7 @@ UserController = {
             Projects:restore_for_user(zombie.username, zombie.deleted)
             zombie:update({ deleted = db.NULL })
             local user =
-                Users:find({ username = tostring(self.params.username) })
+                Users:find_by_username(self.params.username)
             if user then
                 return jsonResponse({
                     title = 'User revived',
@@ -618,7 +628,7 @@ UserController = {
         self.params.username = util.trim(tostring(self.params.username))
         -- app.lua looked up queried_user with the untrimmed name, so look
         -- it up again or " foo" would slip past the check for "foo".
-        self.queried_user = Users:find({ username = self.params.username })
+        self.queried_user = Users:find_by_username(self.params.username)
         validate.assert_valid(self.params, {
             { 'username', exists = true, min_length = 4,
                 max_length = 200 },
@@ -801,7 +811,7 @@ UserController = {
             self.session.username = self.session.impersonator
             self.session.remember_token = self.session.impersonator_token
             self.current_user =
-                Users:find({ username = self.session.impersonator})
+                Users:find_by_username(self.session.impersonator)
             self.session.impersonator = nil
             self.session.impersonator_token = nil
             return jsonResponse({
@@ -1115,7 +1125,7 @@ app:match(
             end
 
             if not token then yield_error(err.invalid_token) end
-            local user = Users:find({ username = token.username })
+            local user = Users:find_by_username(token.username)
             if not user then yield_error(err.nonexistent_user) end
 
             -- Check whether user had already been verified

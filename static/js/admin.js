@@ -25,7 +25,7 @@ function deleteZombieButton (user) {
                        );
                     }
                 },
-                confirmTitle('Delete user')
+                { title: 'Delete user' }
             );
         },
         'btn btn-danger'
@@ -60,7 +60,7 @@ function reviveZombieButton (user) {
                        );
                     }
                 },
-                confirmTitle('Revive user')
+                { title: 'Revive user' }
             );
         },
         'btn btn-secondary'

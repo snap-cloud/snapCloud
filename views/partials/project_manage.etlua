@@ -131,7 +131,7 @@ setupConfirmationButtons();
 <% if is_users_project or is_moderator then %>
 function markAsRemix () {
     prompt(
-        '<%= locale.get('mark_as_remix_prompt') %>',
+        <%- util.js_string(locale.get('mark_as_remix_prompt')) %>,
         input => {
             var url = new URL(input);
             cloud.post(
@@ -155,7 +155,8 @@ function confirmDelete () {
         '<%- package.loaded.dialog(
             'confirm_delete',
             { item_name = 'project'}) %>',
-        () => { cloud.delete('/project/<%= project.id %>'); }
+        () => { cloud.delete('/project/<%= project.id %>'); },
+        { done: <%- util.js_string(locale.get('delete_button')) %>, danger: true }
     );
 }
 <% end %>

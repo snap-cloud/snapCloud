@@ -58,13 +58,22 @@
                 <strong><%- locale.get('join_date') %> </strong>:
                 <%= string.from_sql_date(item.created) %>
             </li>
+            <% if current_user:has_min_role('moderator') then %>
+            <li class="list-group-item">
+                <strong><%- locale.get('session_count') %></strong>:
+                <%= item.session_count or 0 %>
+                &middot;
+                <strong><%- locale.get('last_login') %></strong>:
+                <%= string.from_sql_date(item.last_login_at) %>
+            </li>
+            <% end %>
         <% if zombie then %>
         <li class="list-group-item">
             <strong><%- locale.get('delete_date') %> </strong>:
             <%= string.from_sql_date(item.deleted) %>
         </li>
         <% end %>
-        <% if item.creator_id ~= nil then %>
+        <% if item.creator_id ~= nil and current_user:has_min_role('moderator') then %>
         <li class="list-group-item">
             <strong>Creator ID</strong>:
             <a href="/user?user_id=<%= item.creator_id %>"><%= item.creator_id %></a>
@@ -195,7 +204,7 @@
                 <li><a class="dropdown-item" role="button"
                     onclick="
                         prompt(
-                            '<%- locale.get('new_email') %>',
+                            <%- util.js_string(locale.get('new_email')) %>,
                             email => {
                                 cloud.post(
                                     <%- util.js_string(item:api_path('change_email')) %>,
@@ -244,7 +253,7 @@
                 <li><a class="dropdown-item" role="button"
                     onclick="
                         dialog(
-                            '<%- locale.get('compose_email') %>',
+                            <%- util.js_string(locale.get('compose_email')) %>,
                             '<%= package.loaded.dialog('compose_email') %>',
                             () => {
                                 var form =
@@ -288,6 +297,10 @@
                                 cloud.delete(
                                     <%- util.js_string(item:api_path()) %>
                                 );
+                            },
+                            {
+                                done: <%- util.js_string(locale.get(zombie and 'perma_delete_usr' or 'delete_usr')) %>,
+                                danger: true
                             }
                         );
                     "

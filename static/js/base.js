@@ -58,7 +58,7 @@ function genericError (errorString, title, isHtml) {
     doneLoading();
     alert(
         serverMessageHtml(errorString || 'Unknown error', isHtml),
-        { title: escapeHtml(localizer.localize(title || 'Error')) }
+        { title: localizer.localize(title || 'Error'), error: true }
     );
     console.error(errorString);
 };
@@ -151,19 +151,24 @@ Cloud.goTo = function (url) {
     }
 };
 
+// Shows the response's message, if it has one, then goes where it says, or
+// reloads this page when it names nowhere.
 Cloud.redirect = function (response) {
-    if (!(response && response.redirect)) {
-        location.reload();
-    } else {
-        if (response.title || response.message) {
-            alert(
-                serverMessageHtml(response.message, response.html),
-                { title: escapeHtml(localizer.localize(response.title)) },
-                () => Cloud.goTo(response.redirect)
-            );
-        } else {
+    var go = function () {
+        if (response && response.redirect) {
             Cloud.goTo(response.redirect);
+        } else {
+            location.reload();
         }
+    };
+    if (response && (response.title || response.message)) {
+        alert(
+            serverMessageHtml(response.message, response.html),
+            { title: localizer.localize(response.title) },
+            go
+        );
+    } else {
+        go();
     }
 };
 
@@ -193,10 +198,12 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
         path,
         okResponse => {
             var response = JSON.parse(okResponse);
-            if (response && response.title) {
+            // Cloud.redirect shows the message itself; showing it here as
+            // well would put the same dialog up twice.
+            if (response && response.title && onSuccess !== Cloud.redirect) {
                 alert(
                     serverMessageHtml(response.message, response.html),
-                    { title: escapeHtml(localizer.localize(response.title)) },
+                    { title: localizer.localize(response.title) },
                     function () { onSuccess.call(this, response) }
                 );
             } else {
@@ -206,7 +213,7 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
         errorMessage => {
             alert(
                 serverMessageHtml(errorMessage),
-                { title: escapeHtml(localizer.localize('Error')) },
+                { title: localizer.localize('Error'), error: true },
                 Cloud.redirect
             )
         },

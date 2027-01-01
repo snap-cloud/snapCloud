@@ -1,4 +1,3 @@
-@use './custom-alert-additions';
 
 /* This sets CSS Variables which override Bootstrap's config. */
 :root {
@@ -460,6 +459,35 @@ hr {
     top: -14px;
 }
 
+/* Dialogs: alert, confirm, prompt and dialog (views/layout/dialog.etlua) */
+
+.dialog {
+  .modal-header {
+    background: var(--snap-dark-blue);
+    color: #FFF;
+    padding-block: 0.6rem;
+  }
+
+  .modal-title {
+    --heading-color: #FFF;
+    margin: 0;
+    font-weight: bold;
+  }
+
+  .modal-footer .btn {
+    min-width: 6.25rem;
+  }
+
+  // The body's own padding is the only space above and below its content.
+  .modal-body > :first-child {
+    margin-top: 0;
+  }
+
+  .modal-body > :last-child {
+    margin-bottom: 0;
+  }
+}
+
 /* Embed dialog */
 
 .embed-options .info {
@@ -472,22 +500,43 @@ hr {
   margin: 0 1.5em;
 }
 
-.embed-options--label-container {
-  width: 18ch; /* "Embed Code" + some space */
-  padding-right: var(--bs-gutter-x);
+.embed-options .form-label {
   text-align: left;
-  vertical-align: middle;
-  /* Designed to match the height of the copy button. */
-  min-height: 30px;
 }
 
-.embed-options--embed-code-textarea {
-  font-family: monospace;
-  margin: auto 4px;
-  width: 420px;
-  font-size: 0.75em;
-  line-height: 1.2;
-  resize: none;
+/* Text to copy (a link, a snippet of HTML): a box with its copy button in the
+   upper right corner. The button calls copyFromBox (views/layout/dialog.etlua).
+     <div class="copy-box">
+       <pre tabindex="0"><code>...</code></pre>
+       <button class="btn btn-sm btn-outline-secondary copy-box--button" ...>
+     </div> */
+
+.copy-box {
+  position: relative;
+
+  pre {
+    margin: 0;
+    /* room on the right for the button */
+    padding: 0.5rem 2.75rem 0.5rem 0.75rem;
+    min-height: 2.5rem;
+    max-height: 10rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.8em;
+    line-height: 1.3;
+    text-align: left;
+    background: var(--bs-tertiary-bg);
+    border: var(--bs-border-width) solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+  }
+}
+
+.copy-box--button {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  background: var(--bs-body-bg);
 }
 
 // Move this to a utils file.

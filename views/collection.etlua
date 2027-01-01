@@ -59,6 +59,10 @@
                         '/collection/<%= collection.id %>/project/' +
                             project_id
                     );
+                },
+                {
+                    done: <%- util.js_string(locale.get('remove_from_collection_tooltip')) %>,
+                    warning: true
                 }
             );
         };
