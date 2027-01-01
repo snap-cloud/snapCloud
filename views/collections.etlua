@@ -19,7 +19,8 @@ render(
         items_per_row = 6,
         -- The public collections of one user: anybody may sort them.
         filter_descriptors = params.username and
-            { require('views.partials.sort_menu')('collection') } or nil
+            { require('views.partials.sort_menu')('collection') } or nil,
+        filter_column_class = 'col-auto'
     }
 )
 %>

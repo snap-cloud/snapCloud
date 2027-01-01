@@ -19,6 +19,8 @@
                         (t/f) Show buttons to set thumbnail or remove from
                               collection. Default: false.
     item_params         (tbl) Params to pass to the item renderer
+    filter_column_class (str) Bootstrap column class for each filter.
+                        Default: 'col', which shares the width equally.
     filter_descriptors  (tbl) Dropdown menu filter descriptors:
       .label            (str) Dropdown label.
       .options          (tbl) Dropdown options.
@@ -48,23 +50,26 @@ num_pages = num_pages or math.ceil(#items / items_per_page)
 
     <% --[[%> TODO: When no search or filter render pagination in the same row as the title. <%]]%>
     <div class="row g-2 py-2">
+        <% if with_search then %>
         <div class="col-lg-3 col-md-2 col-12">
-            <% if with_search then
-                render(
-                    'views.partials.grid_search',
-                    { class = class }
-                )
-            end %>
+            <% render(
+                'views.partials.grid_search',
+                { class = class }
+            ) %>
         </div>
+        <% end %>
         <div class="col-lg-5 col-md-5 col-12">
             <% if filter_descriptors then
                 render(
                     'views.partials.grid_filters',
-                    { filter_descriptors = filter_descriptors }
+                    {
+                        filter_descriptors = filter_descriptors,
+                        column_class = filter_column_class
+                    }
                 )
             end %>
         </div>
-        <div class="col-lg-4 col-md-5 col-12">
+        <div class="col-lg-4 col-md-5 col-12 ms-auto">
             <% render('views.partials.grid_paginator') %>
         </div>
     </div>
