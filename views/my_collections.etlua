@@ -22,7 +22,7 @@ render(
     <script>
         function newCollectionDialog () {
             prompt(
-                "<%- locale.get('collection_name') %>",
+                <%- util.js_string(locale.get('collection_name')) %>,
                 name => {
                     cloud.post(
                         '/collections/' + encodeURIComponent(<%- util.js_string(session.username) %>),
