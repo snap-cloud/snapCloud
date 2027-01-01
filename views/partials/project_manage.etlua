@@ -64,7 +64,7 @@
     <% if is_users_project or is_moderator or is_admin then %>
     <div class="manage-buttons owner-buttons">
     <% end %>
-    <% if is_users_project or is_moderator then %>
+    <% if is_users_project or is_admin then %>
         <button class="btn btn-sm btn-outline-secondary mark-as-remix" type="button"
             title="<%= locale.get('mark_as_remix_title') %>"
             onclick="markAsRemix()">
@@ -128,7 +128,7 @@ function setupConfirmationButtons() {
 
 setupConfirmationButtons();
 
-<% if is_users_project or is_moderator then %>
+<% if is_users_project or is_admin then %>
 function markAsRemix () {
     prompt(
         <%- util.js_string(locale.get('mark_as_remix_prompt')) %>,
