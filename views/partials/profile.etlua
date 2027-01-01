@@ -215,11 +215,13 @@
                             <%- util.js_string(locale.get('confirm_reset_password', item.username)) %>,
                             () => {
                             cloud.post(
-                                    <%- util.js_string(item:api_path('password_reset')) %>
+                                    <%- util.js_string(item:api_path('password_reset')) %>,
+                                    nop
                                     );
                             }
                            );
                     "><%- locale.get('reset_password') %></a></li>
+                <% if current_user:can_get_reset_link(item) then %>
                 <li><a class="dropdown-item" role="button"
                     onclick="
                     confirm(
@@ -233,6 +235,7 @@
                             }
                            );
                     "><%- locale.get('get_reset_password_token') %></a></li>
+                <% end %>
                 <% need_divider = true %>
                 <% end %>
 
@@ -271,7 +274,7 @@
                         confirm(
                             <%- util.js_string(locale.get('confirm_logout_all_sessions', item.username)) %>,
                             () => {
-                                cloud.post(<%- util.js_string(item:api_path('force_logout')) %>);
+                                cloud.post(<%- util.js_string(item:api_path('force_logout')) %>, nop);
                             }
                         );
                     "><%- locale.get('logout_all_sessions') %></a></li>

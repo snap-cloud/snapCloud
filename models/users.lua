@@ -192,6 +192,13 @@ local ActiveUsers = Model:extend('active_users', {
             or #self:assignable_roles(target) > 0
             or self:is_teacher_of(target)
     end,
+    -- Whether this user may be handed a password reset link for `target`,
+    -- in place of it being emailed: admins, and teachers for their own
+    -- students, who often have no email address of their own.
+    can_get_reset_link = function (self, target)
+        if not target then return false end
+        return self:isadmin() or self:is_teacher_of(target)
+    end,
     -- Whether this user may turn `target` into a student account (the
     -- make_student API, which also needs the teacher who'll own it).
     -- Anyone whose role this user can change qualifies, except themselves,
