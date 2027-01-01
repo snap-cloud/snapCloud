@@ -182,15 +182,20 @@ local ActiveUsers = Model:extend('active_users', {
             and target.creator_id == self.id
             and target.role == 'student') or false
     end,
-    -- Whether this user may end all of `target`'s sessions: their own,
-    -- those of anybody whose role they could change (so a moderator can't
-    -- log out an admin or another moderator), and a teacher those of their
-    -- own students.
+    -- Whether this user may change the username and email of `target`,
+    -- which is enough to take the account over: anybody whose role they
+    -- could change (so not a moderator for an admin or another moderator),
+    -- and a teacher for their own students.
+    can_manage_account = function (self, target)
+        if not target then return false end
+        return #self:assignable_roles(target) > 0
+            or self:is_teacher_of(target)
+    end,
+    -- Whether this user may end all of `target`'s sessions: their own, and
+    -- those of any account they can manage.
     can_force_logout = function (self, target)
         if not target then return false end
-        return target.id == self.id
-            or #self:assignable_roles(target) > 0
-            or self:is_teacher_of(target)
+        return target.id == self.id or self:can_manage_account(target)
     end,
     -- Whether this user may be handed a password reset link for `target`,
     -- in place of it being emailed: admins, and teachers for their own
