@@ -81,6 +81,9 @@
     }
 
     let form = document.querySelector('#login');
+    let button = form.querySelector('button');
+    if (button.disabled) { return; }
+    button.disabled = true;
     cloud.login(
       form.querySelector('#username').value, // username
       form.querySelector('#password').value,// password
@@ -97,6 +100,7 @@
         }
       }, // onSuccess
       response => {
+        button.disabled = false;
         // Login errors are fixed strings, one of them with a link and image
         genericError(
           response,
