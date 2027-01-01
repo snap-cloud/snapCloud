@@ -292,6 +292,19 @@ window.prompt = function (title, onSuccess, onCancel) {
     );
 };
 
+// The copy button of a .copy-box (see snapcloud.scss): copies the text of the
+// box, and shows a check mark for a moment when that worked.
+function copyFromBox (button) {
+    var code = button.closest('.copy-box').querySelector('code'),
+        icon = button.querySelector('i');
+
+    if (!navigator.clipboard) { return; }
+    navigator.clipboard.writeText(code.textContent).then(function () {
+        icon.className = 'fas fa-check';
+        setTimeout(function () { icon.className = 'far fa-clipboard'; }, 1500);
+    });
+};
+
 // dialog(title, body, onSuccess, onCancel, onOpen, [options])
 // title is plain text. body is an HTML string (line breaks are kept) or a DOM
 // node. There's only a cancel button if you pass onCancel.
