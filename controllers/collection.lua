@@ -42,8 +42,24 @@ local order_by_clause = validations.order_by_clause
 local sortable_columns = {
     published_at = true,
     updated_at = true,
+    name = true,
     ['collections.created_at'] = true
 }
+-- What anybody may sort one user's collections by: their public collections
+-- page and My Collections. Keep in sync with views/partials/sort_menu.lua.
+local owner_sortable_columns = {
+    updated_at = true,
+    name = true,
+    ['collections.created_at'] = true
+}
+-- The order for a listing of one user's collections: the visitor's choice
+-- from the sort menu, checked against the columns above, or last updated
+-- first.
+local function owner_order(self)
+    return order_by_clause(
+        self.params.filter_order_by, owner_sortable_columns,
+        'updated_at DESC')
+end
 
 CollectionController = {
     run_query = function (self, query)
@@ -95,7 +111,7 @@ CollectionController = {
         )
     end),
     my_collections = capture_errors(function (self)
-        self.params.order = 'updated_at DESC'
+        self.params.order = owner_order(self)
         self.params.per_page = self.params.per_page or 18
         return CollectionController.run_query(
             self,
@@ -108,7 +124,7 @@ CollectionController = {
         )
     end),
     user_collections = capture_errors(function (self)
-        self.params.order = 'updated_at DESC'
+        self.params.order = owner_order(self)
         return CollectionController.run_query(
             self,
             db.interpolate_query(

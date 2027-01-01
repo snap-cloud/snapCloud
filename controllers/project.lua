@@ -53,8 +53,23 @@ local sortable_columns = {
     firstpublished = true,
     lastupdated = true,
     created = true,
-    flag_count = true
+    flag_count = true,
+    projectname = true
 }
+-- What anybody may sort one user's projects by: their public projects page
+-- and My Projects. Keep in sync with views/partials/sort_menu.lua.
+local owner_sortable_columns = {
+    lastupdated = true,
+    projectname = true,
+    created = true
+}
+-- The order for a listing of one user's projects: the visitor's choice from
+-- the sort menu, checked against the columns above, or last updated first.
+local function owner_order(self)
+    return order_by_clause(
+        self.params.filter_order_by, owner_sortable_columns,
+        'lastupdated DESC')
+end
 
 -- Class work: Projects:is_class_work and Projects:set_class_work_tree
 -- hold the flag logic; the controller only parses the request.
@@ -79,7 +94,9 @@ ProjectController = {
           elseif (self.params.filter_bookmarked == 'false') then -- could be nil
             filters = ' AND NOT id IN (SELECT project_id FROM bookmarks)'
           end
-          if self.params.filter_order_by then
+          -- Explore's sort menu. Listings of one user's projects have set
+          -- their order already: see owner_order.
+          if self.params.filter_order_by and not self.params.order then
             self.params.order = self.params.filter_order_by
           end
         end
@@ -202,7 +219,7 @@ ProjectController = {
         )
     end),
     my_projects = capture_errors(function (self)
-        self.params.order = 'lastupdated DESC'
+        self.params.order = owner_order(self)
         return ProjectController.run_query(
             self,
             db.interpolate_query('WHERE username = ?', self.session.username)
@@ -212,7 +229,7 @@ ProjectController = {
         if users_match(self) and not self.params.show_public then
             return ProjectController.my_projects(self)
         else
-            self.params.order = 'lastupdated DESC'
+            self.params.order = owner_order(self)
             return ProjectController.run_query(
                 self,
                 db.interpolate_query(
