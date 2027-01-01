@@ -194,6 +194,7 @@ app:match(api_route('signup'), respond_to({
 }))
 
 app:match(api_route('users/:username'), respond_to({
+    GET = UserController.show,
     POST = UserController.create, -- legacy, used by editor
     DELETE = UserController.delete
 }))
