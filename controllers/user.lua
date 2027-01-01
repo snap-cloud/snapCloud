@@ -875,16 +875,11 @@ UserController = {
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
-<<<<<<< HEAD
-        assert_min_role(self, 'moderator')
-        assert_queried_user_exists(self)
-=======
         assert_current_user_logged_in(self)
         assert_queried_user_exists(self)
         if not self.current_user:can_force_logout(self.queried_user) then
             yield_error(err.auth)
         end
->>>>>>> origin/main
         rotate_token_and_sync_session(self, self.queried_user)
         return jsonResponse({
             title = 'Sessions terminated',
