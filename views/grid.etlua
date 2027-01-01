@@ -19,6 +19,8 @@
                         (t/f) Show buttons to set thumbnail or remove from
                               collection. Default: false.
     item_params         (tbl) Params to pass to the item renderer
+    filters_below       (t/f) Put the filters on their own row, under the
+                        search box and paginator. Default: false.
     filter_column_class (str) Bootstrap column class for each filter.
                         Default: 'col', which shares the width equally.
     filter_descriptors  (tbl) Dropdown menu filter descriptors:
@@ -49,6 +51,32 @@ num_pages = num_pages or math.ceil(#items / items_per_page)
     <% end %>
 
     <% --[[%> TODO: When no search or filter render pagination in the same row as the title. <%]]%>
+    <% if filters_below then %>
+    <div class="row g-2 pt-2 justify-content-between">
+        <div class="col-lg-4 col-md-6 col-12">
+            <% if with_search then
+                render(
+                    'views.partials.grid_search',
+                    { class = class }
+                )
+            end %>
+        </div>
+        <div class="col-lg-4 col-md-6 col-12">
+            <% render('views.partials.grid_paginator') %>
+        </div>
+    </div>
+    <div class="pb-3">
+        <% if filter_descriptors then
+            render(
+                'views.partials.grid_filters',
+                {
+                    filter_descriptors = filter_descriptors,
+                    column_class = 'col-6 col-md'
+                }
+            )
+        end %>
+    </div>
+    <% else %>
     <div class="row g-2 py-2">
         <% if with_search then %>
         <div class="col-lg-3 col-md-2 col-12">
@@ -73,6 +101,7 @@ num_pages = num_pages or math.ceil(#items / items_per_page)
             <% render('views.partials.grid_paginator') %>
         </div>
     </div>
+    <% end %>
 
     <% if (num_pages > 0) then %>
         <% for idx, item in pairs(items) do %>

@@ -89,7 +89,7 @@ app:before_filter(function (self)
 end)
 
 app:get('index', '/', capture_errors(cached(function (self)
-    self.snapcloud_id = Users:find({ username = 'snapcloud' }).id
+    self.snapcloud_id = Users:find_by_username('snapcloud').id
     return { render = 'index' }
 end)))
 
@@ -392,12 +392,12 @@ end))
 
 -- TODO: Should be able to consolidate these pages.
 app:get('/examples', capture_errors(cached(function (self)
-    self.snapcloud_id = Users:find({ username = 'snapcloud' }).id
+    self.snapcloud_id = Users:find_by_username('snapcloud').id
     return { render = 'examples' }
 end)))
 
 app:get('/events', capture_errors(cached(function (self)
-    self.snapcloud_id = Users:find({ username = 'snapcloud' }).id
+    self.snapcloud_id = Users:find_by_username('snapcloud').id
     return { render = 'events' }
 end)))
 
@@ -458,6 +458,7 @@ app:get('/user_admin', capture_errors(function (self)
     self.items_per_page = 150
     if self.current_user then
         assert_min_role(self, 'moderator')
+        self.params.order = 'created DESC'
         self.apply_filters = true
         self.items = UserController.fetch(self)
         return { render = 'admin/user_admin' }
