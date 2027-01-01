@@ -75,6 +75,12 @@
     return isSameSite ? url.pathname + url.search + url.hash : fallback;
   }
 
+  // Also gives a new session the id that the login rate limit expects.
+  cloud.getCurrentUser(
+    user => { if (user.username) { location.href = postLoginRedirect('/'); } },
+    () => {}
+  );
+
   function handleLoginSubmit(event) {
     if (event && event.preventDefault) {
       event.preventDefault();
