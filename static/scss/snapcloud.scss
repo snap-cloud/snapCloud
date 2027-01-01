@@ -477,6 +477,15 @@ hr {
   .modal-footer .btn {
     min-width: 6.25rem;
   }
+
+  // The body's own padding is the only space above and below its content.
+  .modal-body > :first-child {
+    margin-top: 0;
+  }
+
+  .modal-body > :last-child {
+    margin-bottom: 0;
+  }
 }
 
 /* Embed dialog */
