@@ -1,7 +1,5 @@
-<%
--- alert, confirm, prompt and dialog, drawn as Bootstrap modals: the markup
--- they all share, and the script that clones it, fills it in and shows it.
-%>
+<% -- alert, confirm, prompt and dialog, drawn as Bootstrap modals: the markup %>
+<% -- they all share, and the script that clones it, fills it in and shows it. %>
 <template id="dialog-template"
     data-alert-title="Alert"
     data-confirm-title="<%= locale.get('confirm', { escape = false }) %>">
@@ -24,24 +22,11 @@
   </div>
 </template>
 <script>
-// Dialogs
-// =======
-//
-// alert, confirm, prompt and dialog, all drawn as Bootstrap modals.
-//
 // These replace the browser's own blocking dialogs, so none of them returns a
 // value: they take callbacks instead.
 //
-//   alert(html, [options], [onClose])
-//   confirm(html, onSuccess, [options])
-//   prompt(title, onSuccess, onCancel)
-//   dialog(title, body, onSuccess, onCancel, onOpen)
-//
 // Only one dialog is on screen at a time. One requested while another is open
 // (for example from an onSuccess callback) waits for that one to close.
-//
-// Needs the #dialog-template markup above, and Bootstrap by the time a dialog
-// is shown.
 
 var Dialog = {
     template: document.getElementById('dialog-template'),
