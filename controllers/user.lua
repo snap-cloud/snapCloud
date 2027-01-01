@@ -750,7 +750,8 @@ UserController = {
         assert_error(db.query('COMMIT;'))
         return jsonResponse({
             message = #usernames .. ' users created.',
-            title = 'Users created'
+            title = 'Users created',
+            redirect = self:build_url('learners')
         })
     end),
     learners = capture_errors(function (self)
