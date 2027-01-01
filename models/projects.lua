@@ -197,9 +197,14 @@ local ActiveProjects = Model:extend('active_projects', {
         }
         return urls[purpose]
     end,
-    -- Whether that user may change this project: its owner, or a moderator
-    -- and above. Always answers true or false, and never raises: false when
-    -- nobody is logged in (nil user).
+    -- Shared and published projects are visible to anyone; a private one
+    -- only to its owner and admins. A nil user is a logged-out visitor.
+    is_visible_to = function (self, user)
+        if self.ispublic or self.ispublished then return true end
+        if not user then return false end
+        return user.username == self.username or user:isadmin()
+    end,
+    -- The owner, or a moderator and above.
     is_editable_by = function (self, user)
         if not user then return false end
         return user.username == self.username

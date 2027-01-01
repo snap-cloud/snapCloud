@@ -214,11 +214,8 @@ assert_can_set_role = function (self, role)
     end
 end
 
--- True when somebody is logged in and the username request parameter names
--- them. Logged out sessions never match anything, whatever the parameters.
--- This only says who is asking: it is not proof that they own the resource
--- the request is about. For that, load the record and ask it (see
--- assert_can_edit_project).
+-- Compares the session with a request parameter, so it says who is asking,
+-- not who owns the record. For ownership, load the record and ask it.
 users_match = function (self)
     if not self.current_user then return false end
     return (self.session.username == tostring(self.params.username))
@@ -295,19 +292,7 @@ assert_can_delete = function (self, item)
     end
 end
 
--- Permission checks on a record
--- Load the record first, then ask the record whether the current user may
--- act on it. Don't decide from request parameters (like users_match does):
--- they only say what the client claims.
--- Naming convention:
--- * assert_* raises (yield_error) on failure. It returns nothing or the
---   resource it looked up, never a boolean.
--- * can_* / is_* return true or false and never raise, not even when nobody
---   is logged in (then they answer false). They live on the model when they
---   only need the record and a user, like project:is_editable_by(user).
-
--- The current user must own the project, or be a moderator or above.
--- project is the already loaded record, or nil when it wasn't found.
+-- project is the loaded record, or nil when it was not found.
 local assert_can_edit_project = function (self, project)
     assert_current_user_logged_in(self)
     if not project then

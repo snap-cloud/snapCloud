@@ -543,9 +543,6 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        -- Only the owner of the project being marked (or a moderator) may
-        -- link it to an original. Who that is comes from the project
-        -- record, not from the request.
         local project = assert_can_edit_project(
             self, Projects:find({ id = self.params.id }))
 
@@ -554,17 +551,13 @@ ProjectController = {
                 tostring(self.params.original_username),
                 tostring(self.params.original_projectname)
             )
-        -- A moderator links whichever original they name, private ones
-        -- included. An owner may only name an original they can see, and
-        -- hears the same about a private one as about one that is not there.
+        -- The project must be the caller's to edit; the original only has to
+        -- be one they can see. Moderators may link any original.
         if not original_project or not (
                 self.current_user:has_min_role('moderator') or
-                original_project.ispublic or original_project.ispublished or
-                original_project.username == self.current_user.username) then
+                original_project:is_visible_to(self.current_user)) then
             yield_error(err.nonexistent_project)
         end
-        -- Keep loops out of the remix tree: a project is not a remix of
-        -- itself, nor of a project already marked as a remix of it.
         if original_project.id == project.id or db.select(
                 [[1 FROM remixes
                     WHERE original_project_id = ? AND remixed_project_id = ?
@@ -582,8 +575,7 @@ ProjectController = {
         db.insert('remixes', {
             original_project_id = original_project.id,
             remixed_project_id = project.id,
-            -- A remix dates from when the remixing project was created.
-            created = project.created
+            created = db.format_date()
         }, { on_conflict = 'do_nothing' })
         -- The remix may itself have been remixed before it was linked
         -- to its original, so flag its whole subtree, not just itself.
