@@ -220,7 +220,7 @@ app:get('/collection/:token/join', capture_errors(function (self)
 end))
 
 app:get('/collection', capture_errors(function (self)
-    assert_user_exists(self)
+    assert_queried_user_exists(self)
     local creator = self.queried_user
 
     self.collection =
@@ -247,7 +247,7 @@ app:get('/collection', capture_errors(function (self)
 end))
 
 app:get('user_show', '/user/:username', capture_errors(function (self)
-    assert_user_exists(self)
+    assert_queried_user_exists(self)
     self.username = self.queried_user.username
     self.user_id = self.queried_user.id
     return { render = 'user' }
@@ -262,21 +262,21 @@ app:get('user_profile', '/user', capture_errors(function (self)
         }
     end
 
-    assert_user_exists(self)
+    assert_queried_user_exists(self)
     self.username = self.queried_user.username
     self.user_id = self.queried_user.id
     return { render = 'user' }
 end))
 
 app:get('/user_collections/:username', capture_errors(cached(function (self)
-    assert_user_exists(self)
+    assert_queried_user_exists(self)
     self.params.user_id = self.queried_user.id
     self.items = CollectionController.user_collections(self)
     return { render = 'collections' }
 end)))
 
 app:get('/user_projects/:username', capture_errors(cached(function (self)
-    assert_user_exists(self)
+    assert_queried_user_exists(self)
     self.items = ProjectController.user_projects(self)
     return { render = 'explore' }
 end)))
@@ -284,7 +284,7 @@ end)))
 -- Display an embedded collection view.
 -- Designed to be a single row view, but can be expanded.
 app:get('/carousel', capture_errors(cached(function (self)
-    assert_user_exists(self)
+    assert_queried_user_exists(self)
     local creator = self.queried_user
     -- This parameter needs to be set for the carousel view.
     -- It doesn't not ineracte correctly with the items_per_page passed to the

@@ -175,7 +175,7 @@ UserController = {
     login = capture_errors(function (self)
         rate_limit(self)
         -- Do not reveal whether the user exists or not
-        assert_user_exists(self, err.wrong_password)
+        assert_queried_user_exists(self, err.wrong_password)
         local password = self.params.password
         if not password then yield_error(err.wrong_password) end
         if verify_password(
@@ -859,7 +859,7 @@ UserController = {
     -- set_role, since a student account needs a teacher to belong to.
     make_student = capture_errors(function (self)
         assert_current_user_logged_in(self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         if not self.current_user:can_make_student(self.queried_user) then
             yield_error(err.auth)
         end
@@ -886,7 +886,7 @@ UserController = {
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
         assert_current_user_logged_in(self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         if not self.current_user:can_force_logout(self.queried_user) then
             yield_error(err.auth)
         end
@@ -932,7 +932,7 @@ UserController = {
     end),
     resend_verification = capture_errors(function (self)
         rate_limit(self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         if self.queried_user.verified then
             return okResponse(
                 'User ' .. self.queried_user.username ..
@@ -947,7 +947,7 @@ UserController = {
     end),
     follow = capture_errors(function (self)
         assert_current_user_logged_in(self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         Followers:create({
             follower_id = self.current_user.id,
             followed_id = self.queried_user.id
@@ -958,7 +958,7 @@ UserController = {
         })
     end),
     unfollow = capture_errors(function (self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         local follow = Followers:find({
             follower_id = self.current_user.id,
             followed_id = self.queried_user.id
