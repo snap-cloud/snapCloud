@@ -366,7 +366,7 @@ CollectionController = {
             assert_admin(self)
         end
 
-        -- TODO: Use self.queried_user and assert_user_exists (?)
+        -- TODO: Use self.queried_user and assert_queried_user_exists (?)
         local editor = Users:find({ username = tostring(self.params.username) })
         if not editor then yield_error(err.nonexistent_user) end
 

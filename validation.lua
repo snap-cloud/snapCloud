@@ -260,7 +260,7 @@ assert_users_match = function (self, message)
     end
 end
 
-assert_user_exists = function (self, message)
+assert_queried_user_exists = function (self, message)
     if not self.queried_user then
         yield_error(message or err.nonexistent_user)
     end

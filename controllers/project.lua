@@ -651,7 +651,7 @@ ProjectController = {
             { 'username', exists = true }
         })
 
-        assert_all({assert_user_exists, assert_users_match}, self)
+        assert_all({assert_queried_user_exists, assert_users_match}, self)
 
         -- Read request body and parse it into JSON
         ngx.req.read_body()

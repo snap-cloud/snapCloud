@@ -146,7 +146,7 @@ UserController = {
                     self.queried_user = Users:find(
                         { username = self.params.username })
                 end
-                assert_user_exists(self)
+                assert_queried_user_exists(self)
                 -- someone's trying to update the user's email
                 if self.params.email then
                     -- they need to provide the user's password, or be an admin
@@ -253,7 +253,7 @@ UserController = {
             -- POST /users/:username/resendverification
             -- Description: Resends user verification email.
             rate_limit(self)
-            assert_user_exists(self)
+            assert_queried_user_exists(self)
             if self.queried_user.verified then
                 return okResponse(
                     'User ' .. self.queried_user.username ..
@@ -272,7 +272,7 @@ UserController = {
             -- POST /users/:username/password_reset(/:token)
             -- Description: Generate a token to reset a user's password.
             -- @see validation.create_token
-            assert_user_exists(self)
+            assert_queried_user_exists(self)
             local token = find_token(self.params.username, 'password_reset')
             if token then
                 local epoch = db.select(
@@ -293,7 +293,7 @@ UserController = {
             -- POST /users/:username/login
             -- Description: Logs a user into the system.
             -- Body:        password
-            assert_user_exists(self)
+            assert_queried_user_exists(self)
 
             ngx.req.read_body()
             local password = ngx.req.get_body_data()
