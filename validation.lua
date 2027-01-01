@@ -300,8 +300,6 @@ assert_project_exists = function (self, project)
     return proj
 end
 
--- A project the current user may not see gets the same answer as one that
--- does not exist.
 assert_can_view_project = function (self, project)
     local proj = project or self.project
     if not proj or not proj:is_visible_to(self.current_user) then
