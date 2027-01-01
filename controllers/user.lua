@@ -174,12 +174,17 @@ UserController = {
     end),
     show = capture_errors(function (self)
         assert_current_user_logged_in(self)
-        -- Checked before the user is looked up, so the answer does not
-        -- reveal which usernames exist.
-        if not users_match(self) and not self.current_user:isadmin() then
+        local user = self.queried_user
+        -- Moderators can list every account anyway. Anybody else gets the
+        -- same refusal for an unknown username as for one they may not
+        -- see, so the answer does not reveal which usernames exist.
+        if self.current_user:has_min_role('moderator') then
+            assert_queried_user_exists(self)
+        end
+        if not (users_match(self)
+                or self.current_user:can_manage_account(user)) then
             yield_error(err.auth)
         end
-        local user = assert_queried_user_exists(self)
         return jsonResponse({
             username = user.username,
             id = user.id,

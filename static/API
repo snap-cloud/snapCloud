@@ -23,7 +23,9 @@ Parameters:  matchtext, page, pagesize
 Route:       GET /users/:username
 Description: Get info about a user: username, id, created, role, email,
              verified, is_teacher and project_count. Only for the logged in
-             user's own account, or for admins.
+             user's own account, or an account they can manage: any
+             account for admins, any but an admin's for moderators, and
+             their own students' for teachers.
 
 Route:       GET /users/:username/password_reset/:token
 Description: Check whether a reset password token is correct, and reset
