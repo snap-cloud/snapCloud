@@ -581,6 +581,13 @@ ProjectController = {
 
         return okResponse()
     end),
+    unmark_as_remix = capture_errors(function (self)
+        assert_min_role(self, 'moderator')
+        local project = assert_project_exists(
+            self, Projects:find({ id = self.params.id }))
+        db.delete('remixes', { remixed_project_id = project.id })
+        return okResponse()
+    end),
     xml = capture_errors(function (self)
         local project =
             self.params.id and
