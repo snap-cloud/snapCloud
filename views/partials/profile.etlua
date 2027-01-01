@@ -187,6 +187,7 @@
 
                 <% if show_password_group then %>
                 <% if need_divider then %><li><hr class="dropdown-divider"></li><% end %>
+                <% if current_user:can_manage_account(item) then %>
                 <li><a class="dropdown-item" role="button"
                     onclick="
                         prompt(
@@ -218,6 +219,7 @@
                             nop
                         );
                     "><%- locale.get('change_email') %></a></li>
+                <% end %>
                 <li><a class="dropdown-item" role="button"
                     onclick="
                     confirm(
