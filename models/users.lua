@@ -294,6 +294,12 @@ local ActiveUsers = Model:extend('active_users', {
     end
 })
 
+function ActiveUsers:find_by_username(username)
+    if type(username) ~= 'string' then return nil end
+    username = util.trim(username):lower()
+    if username == '' then return nil end
+    return self:find({ username = username })
+end
 
 ActiveUsers.MIN_PASSWORD_LENGTH = 8
 

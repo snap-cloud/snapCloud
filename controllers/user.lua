@@ -45,6 +45,7 @@ require 'responses'
 require 'passwords'
 local validations = require('validation')
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
+local assert_exists = validations.assert_exists
 local validate_token = validations.validate_token
 local order_by_clause = validations.order_by_clause
 local filter_clause = validations.filter_clause
@@ -851,11 +852,9 @@ UserController = {
         if not self.current_user:can_make_student(self.queried_user) then
             yield_error(err.auth)
         end
-        local creator_name = self.params.creator
-        local creator = type(creator_name) == 'string'
-            and creator_name ~= ''
-            and Users:find({ username = util.trim(creator_name):lower() })
-        if not creator or not creator:can_teach(self.queried_user) then
+        local creator =
+            assert_exists(Users:find_by_username(self.params.creator))
+        if not creator:can_teach(self.queried_user) then
             yield_error(err.invalid_student_creator)
         end
         self.queried_user:update({
