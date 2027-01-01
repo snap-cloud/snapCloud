@@ -542,28 +542,41 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        if not users_match(self) then
-            assert_min_role(self, 'moderator')
+        local project = assert_can_view_project(
+            self, Projects:find({ id = self.params.id }))
+        if not project:can_be_marked_as_remix_by(self.current_user) then
+            yield_error(err.auth)
         end
 
-        local original_project =
+        local original_project = assert_can_view_project(
+            self,
             Projects:find(
                 tostring(self.params.original_username),
                 tostring(self.params.original_projectname)
-            )
-        if original_project then
-            -- remixes has a primary key on (original, remixed); marking the
-            -- same remix twice is a no-op rather than an error.
-            db.insert('remixes', {
-                original_project_id = original_project.id,
-                remixed_project_id = self.params.id,
-                created = self.params.created
-            }, { on_conflict = 'do_nothing' })
-            -- The remix may itself have been remixed before it was linked
-            -- to its original, so flag its whole subtree, not just itself.
-            if original_project.likely_class_work then
-                Projects:set_class_work_tree(self.params.id, true)
-            end
+            ))
+        if original_project.id == project.id or db.select(
+                [[1 FROM remixes
+                    WHERE original_project_id = ? AND remixed_project_id = ?
+                    LIMIT 1]],
+                project.id, original_project.id)[1] then
+            yield_error({
+                msg = 'A project cannot be a remix of itself, ' ..
+                    'or of one of its own remixes',
+                status = 400
+            })
+        end
+
+        -- remixes has a primary key on (original, remixed); marking the
+        -- same remix twice is a no-op rather than an error.
+        db.insert('remixes', {
+            original_project_id = original_project.id,
+            remixed_project_id = project.id,
+            created = db.format_date()
+        }, { on_conflict = 'do_nothing' })
+        -- The remix may itself have been remixed before it was linked
+        -- to its original, so flag its whole subtree, not just itself.
+        if original_project.likely_class_work then
+            Projects:set_class_work_tree(project.id, true)
         end
 
         return okResponse()

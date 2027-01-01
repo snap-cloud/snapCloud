@@ -197,6 +197,21 @@ local ActiveProjects = Model:extend('active_projects', {
         }
         return urls[purpose]
     end,
+    -- The owner, or an admin. A nil user is a logged-out visitor.
+    is_editable_by = function (self, user)
+        if not user then return false end
+        return user.username == self.username or user:isadmin()
+    end,
+    -- Shared and published projects are visible to anyone; a private one
+    -- only to those who can edit it.
+    is_visible_to = function (self, user)
+        return self.ispublic or self.ispublished or self:is_editable_by(user)
+    end,
+    -- Moderators mark remixes on projects they can see but not edit.
+    can_be_marked_as_remix_by = function (self, user)
+        return self:is_editable_by(user)
+            or (user ~= nil and user:has_min_role('moderator'))
+    end,
     bookmarked_by = function (self, bookmarker)
       return package.loaded.Bookmarks:find({
         bookmarker_id = bookmarker.id,
