@@ -1,6 +1,5 @@
 <!-- Not used by the site today (Snap! ships its own copy). Kept vendored in case we need saveAs. -->
 <!-- <script type="text/javascript" src="/static/vendor/js/FileSaver.min.js?v2.0.5"></script> -->
-<script type="text/javascript" src="/static/vendor/js/bootstrap.bundle.min.js?v5.3.9"></script>
 <script>
   // Bootstrap tooltips are opt-in: any element with data-bs-toggle="tooltip"
   // gets a styled tooltip from its title attribute.
