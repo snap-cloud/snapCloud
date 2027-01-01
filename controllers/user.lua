@@ -419,8 +419,13 @@ UserController = {
             end
         end
 
-        -- Only admins are allowed to retrieve the token URL
-        if self.params.do_not_email then assert_admin(self) end
+        -- The link itself, not an email: see Users >> can_get_reset_link.
+        if self.params.do_not_email then
+            assert_current_user_logged_in(self)
+            if not self.current_user:can_get_reset_link(self.queried_user) then
+                yield_error(err.auth)
+            end
+        end
 
         local token_url = create_token(
             self,
@@ -884,8 +889,7 @@ UserController = {
         return jsonResponse({
             title = 'Sessions terminated',
             message = 'All sessions for ' ..
-                self.queried_user.username .. ' have been terminated.',
-            redirect = self.queried_user:url_for('site')
+                self.queried_user.username .. ' have been terminated.'
         })
     end),
     set_teacher = capture_errors(function (self)
