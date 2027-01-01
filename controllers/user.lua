@@ -350,7 +350,7 @@ UserController = {
             )
         end
 
-        local existing_user = Users:find({ username = self.params.new_username })
+        local existing_user = Users:find_by_username(self.params.new_username)
         local existing_zombie = DeletedUsers:find({ username = self.params.new_username })
 
         if existing_user or existing_zombie then
@@ -595,7 +595,7 @@ UserController = {
             Projects:restore_for_user(zombie.username, zombie.deleted)
             zombie:update({ deleted = db.NULL })
             local user =
-                Users:find({ username = tostring(self.params.username) })
+                Users:find_by_username(self.params.username)
             if user then
                 return jsonResponse({
                     title = 'User revived',
@@ -618,7 +618,7 @@ UserController = {
         self.params.username = util.trim(tostring(self.params.username))
         -- app.lua looked up queried_user with the untrimmed name, so look
         -- it up again or " foo" would slip past the check for "foo".
-        self.queried_user = Users:find({ username = self.params.username })
+        self.queried_user = Users:find_by_username(self.params.username)
         validate.assert_valid(self.params, {
             { 'username', exists = true, min_length = 4,
                 max_length = 200 },
@@ -801,7 +801,7 @@ UserController = {
             self.session.username = self.session.impersonator
             self.session.remember_token = self.session.impersonator_token
             self.current_user =
-                Users:find({ username = self.session.impersonator})
+                Users:find_by_username(self.session.impersonator)
             self.session.impersonator = nil
             self.session.impersonator_token = nil
             return jsonResponse({
@@ -1115,7 +1115,7 @@ app:match(
             end
 
             if not token then yield_error(err.invalid_token) end
-            local user = Users:find({ username = token.username })
+            local user = Users:find_by_username(token.username)
             if not user then yield_error(err.nonexistent_user) end
 
             -- Check whether user had already been verified
