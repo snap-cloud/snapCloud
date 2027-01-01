@@ -61,7 +61,7 @@ vendor-bootstrap:
 	cp $(NM)/bootstrap/dist/js/bootstrap.bundle.min.js* $(VENDOR)/js/
 	cp $(NM)/@popperjs/core/dist/umd/popper.min.js $(NM)/@popperjs/core/dist/umd/popper.min.js.map $(VENDOR)/js/
 	$(call bust,/static/vendor/style/bootstrap.min.css,$(HEAD),bootstrap)
-	$(call bust,/static/vendor/js/bootstrap.bundle.min.js,$(SCRIPTS),bootstrap)
+	$(call bust,/static/vendor/js/bootstrap.bundle.min.js,$(HEAD),bootstrap)
 
 # Wipe the old copy so files removed upstream don't linger.
 vendor-fontawesome:

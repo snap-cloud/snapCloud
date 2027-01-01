@@ -159,14 +159,14 @@ nav.navbar {
     // Inside here target navar contents only when the dropdown
     // menu is active and open.
     & + .navbar-collapse {
-      & li {
-        padding: 0.3rem 0.5rem;
+      & .nav-link {
+        --bs-nav-link-padding-y: 0.4rem;
+        --bs-nav-link-padding-x: 1rem;
+        padding: 0.4rem 1rem;
       }
 
-      & .nav-link {
-        --bs-nav-link-padding-y: 0.1rem;
-        --bs-nav-link-padding-x: 0.5rem;
-        padding: 0.1rem 0.5rem;
+      & .dropdown-item {
+        padding: 0.55rem 1.5rem;
       }
 
       & [role="search"] {
@@ -179,8 +179,10 @@ nav.navbar {
     color: var(--bs-navbar-dark-color);
   }
 
+  // The spacing of each row is padding on its link, not on the li, so the
+  // whole highlighted row is clickable.
   li {
-    padding: 0.75rem 0.5rem;
+    padding: 0;
     height: 100%;
     margin: 0;
 
@@ -188,6 +190,15 @@ nav.navbar {
       color: #FFF;
       font-weight: bold;
       text-align: center;
+
+      &.nav-link {
+        --bs-navbar-nav-link-padding-x: 1rem;
+        padding: 1.25rem 1rem;
+      }
+
+      &.dropdown-item {
+        padding: 1rem 1.5rem;
+      }
 
       &:hover,
       &:focus {
