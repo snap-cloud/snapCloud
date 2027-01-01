@@ -13,9 +13,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <!-- External libs, both stylesheets and JS -->
-<link rel="stylesheet" href="/static/vendor/style/bootstrap.min.css?v5.3.8">
+<link rel="stylesheet" href="/static/vendor/style/bootstrap.min.css?v5.3.9">
 <link rel="stylesheet" href="/static/vendor/fontawesome/style/all.min.css?v6.7.2">
-<link rel="stylesheet" href="/static/style/custom-alert.css">
 
 <!-- Stylesheets -->
 <link rel="stylesheet" href="/static/style/compiled/snapcloud.css?<%= cache_buster %>">
@@ -23,6 +22,9 @@
 <link rel="stylesheet" href="/static/style/project.css?<%= cache_buster %>">
 
 <!-- JS: Required to load the page -->
+<!-- Bootstrap is here so the navbar menus work as soon as they are drawn,
+     not only once the whole page has arrived. -->
+<script type="text/javascript" src="/static/vendor/js/bootstrap.bundle.min.js?v5.3.9"></script>
 <script type="text/javascript" src="/static/js/locale.js?<%= cache_buster %>"></script>
 <script type="text/javascript">modules = [];</script>
 <script type="text/javascript" src="/snap/src/cloud.js?<%= cache_buster %>"></script>

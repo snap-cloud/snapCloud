@@ -46,6 +46,8 @@ local date = require('date')
 -- Cookie names, attributes and the __Host- session cookie migration.
 -- Needs package.loaded.config; must load before the first request.
 local cookies = require('lib.cookies')
+-- Guards lapis.csrf.validate_token against non-string tokens (500 -> 4xx).
+require('lib.csrf')
 
 package.loaded.disk = require('disk')
 package.loaded.locale = require('locale')
@@ -82,50 +84,21 @@ package.loaded.capture_errors = function(fn)
 end
 
 require 'models'
-require 'responses'
+local rawResponse = require('responses').rawResponse
 local maintenance = require('maintenance')
 package.loaded.maintenance = maintenance
 
 -- Resolve the user this request belongs to, based on the session cookie.
 --
--- Priority:
---   1. session.remember_token: the source of truth. Look up by token; if
---      it doesn't match a user the cookie is stale (token rotated by a
---      password change, "log out all sessions", etc.) and we treat the
---      request as logged-out.
---   2. JIT-migrate legacy cookies. A cookie minted before remember_token
---      existed will only carry session.username. We accept it ONLY if the
---      user's record has no remember_token yet — i.e. nobody has logged
---      in for this account since the column was added. We then issue a
---      token and pin it to the cookie.
---   3. If the user record DOES already have a remember_token, refuse the
---      tokenless cookie. Accepting it would defeat the whole point of
---      server-side invalidation: the legitimate owner has logged in
---      somewhere and rotated the token; the bare-username cookie is
---      either ours-but-stale or stolen, and either way it must lose.
+-- session.remember_token is the only thing that identifies the user. If it
+-- doesn't match a user the cookie is stale (the token was rotated by a
+-- password change, "log out all sessions", etc.) and the request is treated
+-- as logged-out. session.username is a copy that establish_session rewrites
+-- on every request; a cookie that carries only a username logs nobody in.
 local function resolve_current_user(self)
-    local Users = package.loaded.Users
     local remember_token = self.session.remember_token
-
-    if remember_token and remember_token ~= '' then
-        return Users:find({ remember_token = remember_token })
-    end
-
-    local username = self.session.username
-    if not username or username == '' then return nil end
-
-    local user = Users:find({ username = username })
-    if not user then return nil end
-
-    if user.remember_token and user.remember_token ~= '' then
-        return nil
-    end
-
-    -- Read-only maintenance: keep the user logged in, but don't write a token.
-    if maintenance.mode then return user end
-
-    self.session.remember_token = user:rotate_remember_token()
-    return user
+    if not remember_token or remember_token == '' then return nil end
+    return package.loaded.Users:find({ remember_token = remember_token })
 end
 
 -- Track a "session" (a 4-hour window of activity) for the user. Called
@@ -164,8 +137,8 @@ local function establish_session(self)
 end
 
 -- Lapis calls this once per cookie it writes. The policy (Secure, HttpOnly,
--- SameSite, Max-Age for "remember me", no Domain so __Host- works) and the
--- expiry of the legacy session cookie live in lib/cookies.lua.
+-- SameSite, Max-Age for "remember me", no Domain so __Host- works) lives in
+-- lib/cookies.lua.
 app.cookie_attributes = function (self, name)
     return cookies.attributes(self, name)
 end
@@ -256,10 +229,9 @@ app:before_filter(function (self)
     end
     ]]--
 
-    -- Must run before anything reads self.session: lapis decodes the session
-    -- cookie on first access and keeps the result, so a stale twin of the
-    -- cookie has to be dealt with first. See lib/cookies.lua.
-    cookies.drop_encoded_twins(self)
+    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
+    -- Before anything reads the session: the language is read just below.
+    cookies.upgrade_old_session(self)
 
     -- Make locale available to all routes and templates
     self.locale = package.loaded.locale
@@ -289,6 +261,26 @@ app:before_filter(function (self)
         return
     end
 
+    -- CSRF: our cookies are SameSite=None (the editor runs on other
+    -- origins), so the browser attaches them to any cross-site POST. A plain
+    -- HTML form can produce a JSON-looking body without a preflight, so we
+    -- refuse state-changing requests whose Origin is neither us nor an
+    -- allow-listed cloud client. Browsers always send Origin on cross-site
+    -- POST/PUT/DELETE; same-origin requests and non-browser clients that
+    -- omit it are unaffected. An `Origin: null` (file://, sandboxed frames)
+    -- is treated as untrusted, which matches the CORS handling above.
+    local method = ngx.req.get_method()
+    if method ~= 'GET' and method ~= 'HEAD' then
+        local origin = self.req.headers.origin
+        if origin and not (domain_allowed[domain] or domain == ngx.var.host) then
+            ngx.log(ngx.WARN, 'Blocked cross-origin ' .. method ..
+                ' from ' .. tostring(origin) .. ' to ' .. self.req.cmd_url)
+            self:write(errorResponse(self,
+                'Cross-origin request blocked', 403))
+            return
+        end
+    end
+
     -- Maintenance (see maintenance.lua). After the CORS headers, so the Snap!
     -- editor can read the message. The DB is read-only in maintenance; refusing
     -- writes here too gives a clear message and stops disk-only writes.
@@ -307,11 +299,28 @@ app:before_filter(function (self)
         -- read body params for all POST requests
         ngx.req.read_body()
         local body = ngx.req.get_body_data()
-        -- try to decode it, if it fails it's not proper JSON
-        local is_json, post_params =
-            pcall(package.loaded.util.from_json, body)
-        if is_json and type(post_params) == 'table' then
+        -- Merge the body into params only when the client declared it as
+        -- JSON (self.req.source == 'snap'). Browsers cannot send that
+        -- Content-Type cross-site without a CORS preflight, which is what
+        -- keeps form-encoded or text/plain bodies from being parsed as JSON.
+        -- Lapis already parses form-encoded bodies into self.params itself.
+        -- A JSON body that is not an object (or not JSON at all, like the
+        -- raw password sent to /login) is kept verbatim in params.body.
+        local post_params
+        if self.req.source == 'snap' and body then
+            local ok, decoded = pcall(package.loaded.util.from_json, body)
+            if ok and type(decoded) == 'table' then
+                post_params = decoded
+            end
+        end
+        if post_params then
             for k, v in pairs(post_params) do
+                self.params[k] = v
+            end
+            -- The body must never replace what the route itself matched
+            -- (:token, :id, :username...). Lapis gives route params the last
+            -- word over query and form values; keep that true for JSON too.
+            for k, v in pairs(self.url_params or {}) do
                 self.params[k] = v
             end
         else
@@ -324,7 +333,7 @@ app:before_filter(function (self)
             package.loaded.util.unescape(
                 tostring(self.params.username)):lower()
         self.queried_user =
-            package.loaded.Users:find({ username = self.params.username })
+            package.loaded.Users:find_by_username(self.params.username)
     elseif self.params.user_id and self.params.user_id ~= '' then
         self.queried_user =
             package.loaded.Users:find({ id = self.params.user_id })
@@ -346,10 +355,6 @@ app:before_filter(function (self)
                 )
         end
     end
-
-    -- Users still carrying the pre-__Host- session cookie are moved over
-    -- (and the old cookie expired) before the session is used.
-    cookies.migrate_legacy_session(self)
 
     establish_session(self)
 

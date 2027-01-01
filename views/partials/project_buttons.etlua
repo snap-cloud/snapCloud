@@ -13,14 +13,14 @@
                 title="<%= locale.get('unbookmark') %>"
                 onclick="cloud.delete(
                 '/project/<%= project.id %>/bookmark/<%= current_user.id %>')"
-            ><i class="fas fa-heart"></i></button>
+            ><i class="fas fa-bookmark"></i></button>
         <% else %>
             <button class="btn btn-outline-dark bookmark" type="button"
                 aria-label="<%= locale.get('bookmark') %>"
                 title="<%= locale.get('bookmark') %>"
                 onclick="cloud.post(
                 '/project/<%= project.id %>/bookmark/<%= current_user.id %>')"
-            ><i class="far fa-heart"></i></button>
+            ><i class="far fa-bookmark"></i></button>
         <% end %>
     <% end %>
     <a class="btn btn-primary open" target="_blank"
@@ -65,13 +65,15 @@
 function embedDialog () {
     function update (form) {
         let base_embed_url = <%- util.js_string(project:url_for('embed')) %>,
-            project_name = <%- util.js_string(project.projectname) %>,
+            // The title lands inside an HTML attribute in the copied code.
+            project_name = escapeHtml(
+                <%- util.js_string(project.projectname) %>),
             options = Object.values(
                 form.querySelectorAll('input[type="checkbox"]:checked')
             ).map(input => `${input.value}=true`).join('&'),
             full_embed_url = `${base_embed_url}&${options}`;
-        form.querySelector('textarea#embed-url').innerText = full_embed_url;
-        form.querySelector('textarea#embed-iframe').innerText = `
+        form.querySelector('#embed-url').textContent = full_embed_url;
+        form.querySelector('#embed-iframe').textContent = `
 <iframe width="480" height="390" frameBorder=0
     allowfullscreen allow="geolocation; microphone; camera"
     title="${project_name} Snap! Project"
@@ -79,7 +81,7 @@ function embedDialog () {
 </iframe>`.replace(/\s+|\n/g, ' ').trim();
     };
     dialog(
-        "<%= locale.get('embed_title') %>",
+        <%- util.js_string(locale.get('embed_title')) %>,
         '<%- package.loaded.dialog('embed_form') %>',
         nop,
         nop,
@@ -97,7 +99,7 @@ function embedDialog () {
 <% if current_user then %>
 function collectDialog () {
     dialog(
-        "<%= locale.get('collect_title') %>",
+        <%- util.js_string(locale.get('collect_title')) %>,
         '<%- package.loaded.dialog(
             'collect',
             { current_user = current_user }) %>',
@@ -118,7 +120,7 @@ function confirmFlag () {
         "<p class='text-start'><%- locale.get('flag_prewarning', '<br>', { escape = false }) %></p>",
         () => {
             dialog(
-                "<%- locale.get('choose_flag_reason') %>",
+                <%- util.js_string(locale.get('choose_flag_reason')) %>,
                 '<%- package.loaded.dialog('flag_reason') %>',
                 () => {
                     var form =
@@ -134,10 +136,17 @@ function confirmFlag () {
                                 '.js-flag-notes').value
                         }
                     );
-                }
+                },
+                nop,
+                null,
+                { done: <%- util.js_string(locale.get('flag_project')) %>, danger: true }
             );
         },
-        confirmTitle('<%= locale.get('flag_project') %>')
+        {
+            title: <%- util.js_string(locale.get('flag_project')) %>,
+            done: <%- util.js_string(locale.get('continue')) %>,
+            danger: true
+        }
     );
 }
 

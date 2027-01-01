@@ -82,7 +82,7 @@
                         current_user:isadmin() then %>
                     <i title="<%= locale.get('project_is_bookmarked') %>"
                         aria-hidden="true"
-                        class="bookmarked fas fa-heart"></i>
+                        class="bookmarked fas fa-bookmark"></i>
                     <span class="visually-hidden">
                         <%= locale.get('project_is_bookmarked') %>
                     </span>
@@ -95,7 +95,7 @@
                   </span>
                 <% end %>
                 <button class="btn btn-link" aria-label="present project full-screen" type="button"
-                    onclick="toggleFullScreen();">
+                    onclick="toggleFullScreen(event);">
                     <i aria-hidden=true class="present-button fas fa-expand"></i>
                 </button>
                 <button class="btn btn-link" aria-label="start project" type="button"
@@ -112,11 +112,9 @@
                 </button>
             </div>
 
-            <!-- TODO: This autoloads and Snap! steals focus, which it should not. -->
             <iframe allow="geolocation; microphone; camera"
                 sandbox="allow-scripts allow-same-origin"
-                title="project viewer"
-                autofocus=false
+                title="<%= project.projectname %> project viewer"
                 src="<%= project:url_for('viewer', params.devVersion) %>">
             </iframe>
 
@@ -193,6 +191,7 @@
 <% end %>
 
 <script>
+    guardViewerFocus(document.querySelector('.embed iframe'));
     // Prevent scrolling when the iframe is in full-screen mode
     document.onscroll = function (event) {
         if (document.querySelector('.viewer.full-screen') !== null) {

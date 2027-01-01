@@ -1,19 +1,67 @@
-<% content_for('title', 'Snap! Versions') %>
+<% -- Update `current` with each major release. %>
+<% local current = 12 %>
+
+<% content_for('title', 'Snap! Versions' ) %>
 
 <h1>Snap<em>!</em> Versions</h1>
 
-<p>Here you can find links to all major versions of Snap<em>!</em> that are available. For each major version, we keep the most recent minor revision available.</p>
+<p>Here you can find links to all major versions of Snap<em>!</em>. For each
+  major version, we keep the most recent minor revision available.</p>
 
-<p>The current version of Snap<em>!</em> is <strong>Version 12</strong>, which was released in May 2026.</p>
+<p>The current version of Snap<em>!</em> is <strong>Version <%= current %></strong>, which was released in May 2026.</p>
 
 <p>
-Please note that earlier versions may not be able to access the Snap! Cloud. The latest version is always available at <a href="https://snap.berkeley.edu/snap/">https://snap.berkeley.edu/snap/</a>. You can find the immediate previous version at <a href="https://snap.berkeley.edu/versions/previous">https://snap.berkeley.edu/versions/previous</a>. If you are looking for a specific version, you can find it below. You can also find the source code for each version, including all intermediate versions, on <a href="https://github.com/jmoenig/snap/releases">GitHub Releases</a>.
+  The latest version is always available at <a
+    href="https://snap.berkeley.edu/snap/">https://snap.berkeley.edu/snap/</a>. You can find the immediate previous version at <a href="https://versions.snap.berkeley.edu/previous">
+    https://versions.snap.berkeley.edu/previous</a>. If you are looking for a specific version,
+    you can find it below. You can also find the source code for each version,
+    including all intermediate versions, on <a
+    href="https://github.com/jmoenig/snap/releases">GitHub Releases</a>.
+</p>
+
+<p>
+  Earlier versions no longer receive fixes, and they cannot sign in to the Snap<em>!</em> Cloud or
+  open projects from it. These versions are hosted at <a
+  href="https://versions.snap.berkeley.edu/">versions.snap.berkeley.edu</a>. To use a cloud project in an earlier version, export it from the <a href="/snap/">current version</a> and import the file.
 </p>
 
 <ul>
-  <% for v = 4, 12 do %>
-    <li>
-      <a href="/versions/v<%= v %>">Version <%= v %></a>
-    </li>
-  <% end %>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v4.0/" target="_blank">Version 4.0</a>,
+        the very first release on May 1, 2015
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v4/" target="_blank">Version 4.2.2.9</a>, released November 29, 2018
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v5/" target="_blank">Version 5.4.5</a>, released January 28, 2020
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v6/" target="_blank">Version 6.9.2</a>, released August 24, 2021
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v7/" target="_blank">Version 7.3.1</a>, released March 16, 2022
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v8/" target="_blank">Version 8.2.3</a>, released March 13, 2023
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v9/" target="_blank">Version 9.2.18</a>, released June 4, 2024
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v10/" target="_blank">Version 10.7.2</a>, released May 5, 2025</a>
+  </li>
+  <li>
+      <a href="https://versions.snap.berkeley.edu/v11/" target="_blank">Version 11.0.8</a>, released October 23, 2025
+  </li>
+  <li><a href="/snap/">Version <%= current %></a> (current)</li>
 </ul>
+
+<h2>What happened to earlier versions of Snap<em>!</em>?</h2>
+
+<p>
+  Before version 4.0, Snap<em>!</em> was officially known as BYOB, <em>Build Your Own Blocks</em>.
+  BYOB was a desktop application, based on Scratch version 1.4. Some information is available on the <a href="/old_site/">archived BYOB website</a>. Some versions of BYOB might be able to run in
+  the browser via the unofficial Scratch archive at <a href="https://archive.glitch.pizza"
+  target="_blank">archive.glitch.pizza</a>.
+</p>

@@ -379,6 +379,11 @@ i.bookmarked {
     white-space: nowrap;
 }
 
+/* Keyboard focus is inside the player (set by guardViewerFocus). */
+.project iframe.keyboard-focus {
+    outline: 3px solid #0d6efd;
+}
+
 /* Ensure the project embed matches Snap!'s default aspect ratio */
 .embed iframe {
     aspect-ratio: 4/3;
@@ -444,7 +449,7 @@ i.bookmarked {
 }
 
 /* Every button grows equally so the row always spans the player's width,
-   however many buttons the current user gets. The heart stays icon-sized. */
+   however many buttons the current user gets. The bookmark button stays icon-sized. */
 .project.big .buttons .btn {
     margin: 6px 0.2em;
     flex: 1 1 auto;

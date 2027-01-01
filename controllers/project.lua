@@ -45,6 +45,8 @@ local project_xml = require('lib.project_xml')
 local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
 local order_by_clause = validation.order_by_clause
+local search = require('lib.search')
+local rawResponse = require('responses').rawResponse
 
 -- Columns that requests may sort projects by. Anything else is rejected, as
 -- these names end up spliced straight into SQL.
@@ -53,8 +55,23 @@ local sortable_columns = {
     firstpublished = true,
     lastupdated = true,
     created = true,
-    flag_count = true
+    flag_count = true,
+    projectname = true
 }
+-- What anybody may sort one user's projects by: their public projects page
+-- and My Projects. Keep in sync with views/partials/sort_menu.lua.
+local owner_sortable_columns = {
+    lastupdated = true,
+    projectname = true,
+    created = true
+}
+-- The order for a listing of one user's projects: the visitor's choice from
+-- the sort menu, checked against the columns above, or last updated first.
+local function owner_order(self)
+    return order_by_clause(
+        self.params.filter_order_by, owner_sortable_columns,
+        'lastupdated DESC')
+end
 
 -- Frees a (username, projectname) still held by a soft-deleted project.
 local function purge_deleted_project (username, projectname)
@@ -100,20 +117,33 @@ ProjectController = {
           elseif (self.params.filter_bookmarked == 'false') then -- could be nil
             filters = ' AND NOT id IN (SELECT project_id FROM bookmarks)'
           end
-          if self.params.filter_order_by then
+          -- Explore's sort menu. Listings of one user's projects have set
+          -- their order already: see owner_order.
+          if self.params.filter_order_by and not self.params.order then
             self.params.order = self.params.filter_order_by
           end
         end
 
+        -- An exact search that finds nothing is retried once fuzzily.
+        local term = search.normalize(self.params.search_term)
+        local search_clause, rank_clause = '', ''
+        if term ~= '' then
+            if self.fuzzy_search then
+                search_clause = search.fuzzy_clause(term, 'projectname')
+            else
+                search_clause =
+                    search.match_clause(term, { 'projectname', 'notes' })
+            end
+            if #term >= search.MIN_LENGTH then
+                rank_clause = search.rank_clause(term, 'projectname')
+            end
+        end
+
         local paginator = Projects:paginated(
                  query ..
-                    (self.params.search_term and (db.interpolate_query(
-                        ' AND (projectname ILIKE ? OR notes ILIKE ?)',
-                        '%' .. tostring(self.params.search_term) .. '%',
-                        '%' .. tostring(self.params.search_term) .. '%')
-                    ) or '') ..
+                    search_clause ..
                     filters ..
-                    ' ORDER BY ' .. order_by_clause(
+                    ' ORDER BY ' .. rank_clause .. order_by_clause(
                         self.params.order,
                         sortable_columns,
                         'firstpublished DESC'),
@@ -123,7 +153,12 @@ ProjectController = {
                 }
             )
         if self.req and (self.req.source == 'snap') then
-            return jsonResponse({ projects = paginator:get_all() })
+            local projects = paginator:get_all()
+            if #projects == 0 and search.can_retry_fuzzy(self, term) then
+                self.fuzzy_search = true
+                return ProjectController.run_query(self, query)
+            end
+            return jsonResponse({ projects = projects })
         else
             local items = {}
             if self.cached then
@@ -141,6 +176,10 @@ ProjectController = {
             else
                 items = paginator:get_page(self.params.page_number)
                 disk:process_thumbnails(items)
+            end
+            if #items == 0 and search.can_retry_fuzzy(self, term) then
+                self.fuzzy_search = true
+                return ProjectController.run_query(self, query)
             end
             if not self.ignore_page_count then
                 if self.cached then
@@ -203,7 +242,7 @@ ProjectController = {
         )
     end),
     my_projects = capture_errors(function (self)
-        self.params.order = 'lastupdated DESC'
+        self.params.order = owner_order(self)
         return ProjectController.run_query(
             self,
             db.interpolate_query('WHERE username = ?', self.session.username)
@@ -213,7 +252,7 @@ ProjectController = {
         if users_match(self) and not self.params.show_public then
             return ProjectController.my_projects(self)
         else
-            self.params.order = 'lastupdated DESC'
+            self.params.order = owner_order(self)
             return ProjectController.run_query(
                 self,
                 db.interpolate_query(
@@ -485,7 +524,7 @@ ProjectController = {
 
         local flagger =
             self.params.flagger and
-                Users:select('WHERE username = ?', self.params.flagger)[1] or
+                Users:find_by_username(self.params.flagger) or
                 self.current_user
 
         -- flag:delete() fails with an internal Lapis error
@@ -557,30 +596,50 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        if not users_match(self) then
-            assert_min_role(self, 'moderator')
+        local project = assert_can_view_project(
+            self, Projects:find({ id = self.params.id }))
+        if not project:can_be_marked_as_remix_by(self.current_user) then
+            yield_error(err.auth)
         end
 
-        local original_project =
+        local original_project = assert_can_view_project(
+            self,
             Projects:find(
                 tostring(self.params.original_username),
                 tostring(self.params.original_projectname)
-            )
-        if original_project then
-            -- remixes has a primary key on (original, remixed); marking the
-            -- same remix twice is a no-op rather than an error.
-            db.insert('remixes', {
-                original_project_id = original_project.id,
-                remixed_project_id = self.params.id,
-                created = self.params.created
-            }, { on_conflict = 'do_nothing' })
-            -- The remix may itself have been remixed before it was linked
-            -- to its original, so flag its whole subtree, not just itself.
-            if original_project.likely_class_work then
-                Projects:set_class_work_tree(self.params.id, true)
-            end
+            ))
+        if original_project.id == project.id or db.select(
+                [[1 FROM remixes
+                    WHERE original_project_id = ? AND remixed_project_id = ?
+                    LIMIT 1]],
+                project.id, original_project.id)[1] then
+            yield_error({
+                msg = 'A project cannot be a remix of itself, ' ..
+                    'or of one of its own remixes',
+                status = 400
+            })
         end
 
+        -- remixes has a primary key on (original, remixed); marking the
+        -- same remix twice is a no-op rather than an error.
+        db.insert('remixes', {
+            original_project_id = original_project.id,
+            remixed_project_id = project.id,
+            created = db.format_date()
+        }, { on_conflict = 'do_nothing' })
+        -- The remix may itself have been remixed before it was linked
+        -- to its original, so flag its whole subtree, not just itself.
+        if original_project.likely_class_work then
+            Projects:set_class_work_tree(project.id, true)
+        end
+
+        return okResponse()
+    end),
+    unmark_as_remix = capture_errors(function (self)
+        assert_min_role(self, 'moderator')
+        local project = assert_project_exists(
+            self, Projects:find({ id = self.params.id }))
+        db.delete('remixes', { remixed_project_id = project.id })
         return okResponse()
     end),
     xml = capture_errors(function (self)
@@ -687,7 +746,7 @@ ProjectController = {
             { 'username', exists = true }
         })
 
-        assert_all({assert_user_exists, assert_users_match}, self)
+        assert_all({assert_queried_user_exists, assert_users_match}, self)
 
         -- Read request body and parse it into JSON
         ngx.req.read_body()
@@ -789,11 +848,12 @@ ProjectController = {
         end
 
         disk:save(project.id, 'project.xml', body.xml)
-        disk:save(project.id, 'thumbnail', body.thumbnail)
+        -- A thumbnail that isn't an image data URL is not stored, and the
+        -- save still succeeds: the project is what must not be lost.
+        disk:save_thumbnail(project.id, body.thumbnail)
         disk:save(project.id, 'media.xml', body.media)
 
         if not (disk:retrieve(project.id, 'project.xml')
-            and disk:retrieve(project.id, 'thumbnail')
             and disk:retrieve(project.id, 'media.xml')) then
             yield_error('Could not save project ' ..
                 tostring(self.params.projectname))

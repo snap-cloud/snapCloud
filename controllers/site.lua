@@ -34,7 +34,7 @@ require 'validation'
 
 SiteController = {
     banned_ips = capture_errors(function (self)
-        if not self.params.page_number then self.params.page_number = 1 end
+        self.params.page_number = tonumber(self.params.page_number) or 1
         local paginator = BannedIPs:paginated(
             (self.params.search_term and (db.interpolate_query(
                 'WHERE ip ILIKE ? ',

@@ -24,6 +24,7 @@ local locale = {
     -- Top navigation bar
     -- ==================
     -- Buttons
+    skip_to_main = "Skip to Main Content",
     run_snap = "Run Snap@1", -- @1 becomes an italic exclamation mark (!)
     explore = "Explore",
     forum = "Forum",
@@ -176,6 +177,16 @@ local locale = {
     ok = "Ok",
     cancel = "Cancel",
     confirm = "Confirm",
+    continue = "Continue",
+
+    -- Sort menu on a user's projects and collections
+    -- ==============================================
+    sort_by = "Sort by",
+    sort_project_name = "Project name",
+    sort_collection_name = "Collection name",
+    sort_recently_updated = "Recently Updated",
+    sort_newest = "Newest",
+    sort_oldest = "Oldest",
 
     -- Explore page
     -- ============
@@ -271,17 +282,21 @@ local locale = {
     -- Bookmarked projects feed
     -- ========================
     bookmarked_feed = "Projects I've Bookmarked",
-    no_bookmarks = "You haven't bookmarked any projects yet. Click on the heart icon under a project that you like to bookmark it.",
+    no_bookmarks = "You haven't bookmarked any projects yet. Click on the bookmark icon under a project that you like to bookmark it.",
     recent_bookmarks = "Recently Bookmarked Projects",
 
     -- User profile
     -- ============
     profile_title = "@1's profile", -- @1 becomes the user's username
     join_date = "Joined", -- date of user creation follows
+    session_count = "Sessions",
+    last_login = "Last login", -- date of last login follows, or "never"
     delete_date = "Deleted", -- date of user deletion follows
     email = "Email",
     role = "Role",
     update_role = "Update Role",
+    student_creator_prompt = "Username of the teacher that @1 will be a student of?",
+    role_locked = "You can't change this user's role.",
     teacher = "Teacher",
     -- User roles
     student = "student",
@@ -351,6 +366,9 @@ Want to know more? Visit @2]],
     mark_as_remix_button = "Mark as a remix",
     mark_as_remix_title = "Mark this project as a remix of another project",
     mark_as_remix_prompt = "Original project URL?",
+    unmark_as_remix_button = "Unlink Remix Parent",
+    unmark_as_remix_title = "Remove the link between this project and the project it is marked as a remix of",
+    confirm_unmark_as_remix = "Unlink this project from its remix parent? It will no longer credit the original project, or appear among its remixes.",
     -- Owner / moderator actions, shown under the project notes
     manage_project = "Manage this project",
     reviewer_actions = "Reviewer actions",
@@ -429,6 +447,8 @@ Want to know more? Visit @2]],
     delete_usr = "Delete",
     perma_delete_usr = "Delete Permanently",
     revive_usr = "Revive",
+    logout_all_sessions = "Log Out All Sessions",
+    confirm_logout_all_sessions = "Are you sure you want to log user @1 out of all of their sessions?",
     confirm_revive = "Are you sure you want to undelete user @1?",
     -- New email dialog
     new_email = "New email",

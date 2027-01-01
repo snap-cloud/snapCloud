@@ -33,10 +33,10 @@ local selectors = {
 
     'secure_token', 'secure_salt', 'jsonResponse',
     'xmlResponse', 'okResponse', 'errorResponse', 'html_message_page', 'cors_options',
-    'rawResponse', 'TIMEOUT', 'mail_bodies', 'mail_subjects', 'send_mail',
+    'TIMEOUT', 'mail_bodies', 'mail_subjects', 'send_mail',
     'err', 'assert_all', 'assert_role',
     'assert_has_one_of_roles', 'assert_admin', 'assert_can_set_role',
-    'users_match', 'assert_users_match', 'assert_user_exists',
+    'users_match', 'assert_users_match', 'assert_queried_user_exists',
     'assert_user_can_create_accounts', 'assert_can_view_project',
     'assert_users_have_email', 'assert_project_exists', 'check_token',
     'create_token', 'assert_collection_exists',

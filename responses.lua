@@ -32,12 +32,22 @@ jsonResponse = function (json)
     }
 end
 
+-- XML bodies are stored project files, which users write. A browser that
+-- navigates to one renders it as a document and runs any XHTML <script> in
+-- it, so tell browsers to download it instead and, failing that, to render
+-- it in a sandbox with no scripts and no access to this origin. Requests
+-- from the editor (XHR / fetch) are not affected by either header.
 xmlResponse = function (xml)
     return {
         layout = false,
         status = 200,
         readyState = 4,
         content_type = "application/xml",
+        headers = {
+            ['Content-Disposition'] = 'attachment; filename="project.xml"',
+            ['Content-Security-Policy'] = "default-src 'none'; sandbox",
+            ['X-Content-Type-Options'] = 'nosniff'
+        },
         xml
     }
 end
@@ -46,11 +56,15 @@ okResponse = function (message)
     return jsonResponse({ message = message })
 end
 
-rawResponse = function (contents)
+-- Plain text. Without an explicit content type Lapis sends text/html, and
+-- these bodies can hold user-supplied data (a project's thumbnail), which a
+-- browser must never render as a page.
+local rawResponse = function (contents)
     return {
         layout = false,
         status = 200,
         readyState = 4,
+        content_type = 'text/plain',
         contents
     }
 end
@@ -106,3 +120,9 @@ html_message_page = function (self, title, contents, status)
     self.contents = contents
     return { render = 'message', status = status or 200 }
 end
+
+-- Functions above that are assigned without `local` are still globals. New
+-- code should take what it needs from this table instead.
+return {
+    rawResponse = rawResponse,
+}
