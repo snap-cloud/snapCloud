@@ -146,3 +146,8 @@ img.emoji {
     padding: 0.5em;
     background: rgb(248, 248, 255);
 }
+
+/* The skip link moves focus to the main content; don't ring the whole page. */
+#main-content:focus {
+    outline: none;
+}
