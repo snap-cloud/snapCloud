@@ -21,7 +21,9 @@ Description: Get a paginated list of all users with username or email matching
 Parameters:  matchtext, page, pagesize
 
 Route:       GET /users/:username
-Description: Get info about a user
+Description: Get info about a user: username, id, created, role, email,
+             verified, is_teacher and project_count. Only for the logged in
+             user's own account, or for admins.
 
 Route:       GET /users/:username/password_reset/:token
 Description: Check whether a reset password token is correct, and reset

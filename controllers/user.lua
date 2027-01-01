@@ -172,6 +172,25 @@ UserController = {
             id = self.session.user_id
         })
     end),
+    show = capture_errors(function (self)
+        assert_current_user_logged_in(self)
+        -- Checked before the user is looked up, so the answer does not
+        -- reveal which usernames exist.
+        if not users_match(self) and not self.current_user:isadmin() then
+            yield_error(err.auth)
+        end
+        local user = assert_queried_user_exists(self)
+        return jsonResponse({
+            username = user.username,
+            id = user.id,
+            created = user.created,
+            role = user.role,
+            email = user.email,
+            verified = user.verified,
+            is_teacher = user.is_teacher or false,
+            project_count = Projects:count('username = ?', user.username)
+        })
+    end),
     login = capture_errors(function (self)
         rate_limit(self)
         -- Do not reveal whether the user exists or not
