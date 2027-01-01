@@ -314,11 +314,8 @@ UserController = {
         local user = self.queried_user or self.current_user
 
         if self.queried_user then
-            -- we're trying to change someone else's email
-            if not self.current_user:is_teacher_of(self.queried_user) then
-                -- that someone is not that someone else's teacher, only mods
-                -- or above can do that
-                assert_min_role(self, 'moderator')
+            if not self.current_user:can_manage_account(self.queried_user) then
+                yield_error(err.auth)
             end
         elseif user:is_student() then
             yield_error(err.student_cannot_change_email)
@@ -368,11 +365,8 @@ UserController = {
         local user = self.queried_user
 
         if self.queried_user then
-            -- we're trying to change someone else's username
-            if not self.current_user:is_teacher_of(self.queried_user) then
-                -- that someone is not that someone else's teacher, only mods
-                -- or above can do that
-                assert_min_role(self, 'moderator')
+            if not self.current_user:can_manage_account(self.queried_user) then
+                yield_error(err.auth)
             end
         else
             return errorResponse(self,

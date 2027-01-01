@@ -158,7 +158,7 @@ local ActiveUsers = Model:extend('active_users', {
     --   * A student can only become a standard account. (The account stays
     --     linked to the teacher who created it, but that teacher's rights
     --     over it end: see is_teacher_of.)
-    --   * Moderators can't change the role of moderators or admins.
+    --   * Moderators can't change the role of admins, nor their own.
     --   * 'student' is never in this list: a student needs a teacher, so
     --     that goes through make_student instead (see can_make_student).
     assignable_roles = function (self, target)
@@ -168,7 +168,8 @@ local ActiveUsers = Model:extend('active_users', {
         if target.role == 'student' then
             return { 'standard' }
         end
-        if not self:isadmin() and target:has_min_role('moderator') then
+        if not self:isadmin()
+                and (target:isadmin() or target.id == self.id) then
             return {}
         end
         return { 'standard', 'reviewer', 'moderator', 'banned' }
@@ -182,15 +183,20 @@ local ActiveUsers = Model:extend('active_users', {
             and target.creator_id == self.id
             and target.role == 'student') or false
     end,
-    -- Whether this user may end all of `target`'s sessions: their own,
-    -- those of anybody whose role they could change (so a moderator can't
-    -- log out an admin or another moderator), and a teacher those of their
-    -- own students.
+    -- Whether this user may change the username and email of `target`,
+    -- which is enough to take the account over: anybody whose role they
+    -- could change (so not a moderator for an admin, nor for themselves),
+    -- and a teacher for their own students.
+    can_manage_account = function (self, target)
+        if not target then return false end
+        return #self:assignable_roles(target) > 0
+            or self:is_teacher_of(target)
+    end,
+    -- Whether this user may end all of `target`'s sessions: their own, and
+    -- those of any account they can manage.
     can_force_logout = function (self, target)
         if not target then return false end
-        return target.id == self.id
-            or #self:assignable_roles(target) > 0
-            or self:is_teacher_of(target)
+        return target.id == self.id or self:can_manage_account(target)
     end,
     -- Whether this user may be handed a password reset link for `target`,
     -- in place of it being emailed: admins, and teachers for their own
