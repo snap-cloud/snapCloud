@@ -318,7 +318,7 @@ check_token = function (self, token, purpose, on_success)
             db.select("date_part('day', now() - ?::timestamp)",
                 token.created)[1]
         if query.date_part < 4 and token.purpose == purpose then
-            local user = Users:find({ username = token.username })
+            local user = Users:find_by_username(token.username)
             -- Do not delete user verification tokens just yet
             if purpose ~= 'verify_user' then token:delete() end
             return on_success(user)
@@ -432,7 +432,7 @@ is_editor = function (self, collection)
 end
 
 assert_collection_exists = function (self)
-    local creator = Users:find({ username = tostring(self.params.username) })
+    local creator = Users:find_by_username(self.params.username)
     if not creator then
         yield_error(err.nonexistent_collection)
     end

@@ -333,7 +333,7 @@ app:before_filter(function (self)
             package.loaded.util.unescape(
                 tostring(self.params.username)):lower()
         self.queried_user =
-            package.loaded.Users:find({ username = self.params.username })
+            package.loaded.Users:find_by_username(self.params.username)
     elseif self.params.user_id and self.params.user_id ~= '' then
         self.queried_user =
             package.loaded.Users:find({ id = self.params.user_id })
