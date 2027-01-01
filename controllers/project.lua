@@ -542,7 +542,6 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        assert_current_user_logged_in(self)
         local project = assert_can_view_project(
             self, Projects:find({ id = self.params.id }))
         if not project:can_be_marked_as_remix_by(self.current_user) then
