@@ -297,6 +297,10 @@
                                 cloud.delete(
                                     <%- util.js_string(item:api_path()) %>
                                 );
+                            },
+                            {
+                                done: <%- util.js_string(locale.get(zombie and 'perma_delete_usr' or 'delete_usr')) %>,
+                                danger: true
                             }
                         );
                     "

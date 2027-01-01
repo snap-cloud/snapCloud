@@ -155,7 +155,8 @@ function confirmDelete () {
         '<%- package.loaded.dialog(
             'confirm_delete',
             { item_name = 'project'}) %>',
-        () => { cloud.delete('/project/<%= project.id %>'); }
+        () => { cloud.delete('/project/<%= project.id %>'); },
+        { done: '<%- locale.get('delete_button') %>', danger: true }
     );
 }
 <% end %>
