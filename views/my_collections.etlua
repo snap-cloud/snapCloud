@@ -12,7 +12,8 @@ render(
         show_author = false,
         show_icons = true,
         show_author = true,
-        filter_descriptors = { require('views.partials.sort_menu')('collection') }
+        filter_descriptors = { require('views.partials.sort_menu')('collection') },
+        filter_column_class = 'col-auto'
     }
 )
 %>
