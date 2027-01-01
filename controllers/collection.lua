@@ -366,9 +366,7 @@ CollectionController = {
             assert_admin(self)
         end
 
-        -- TODO: Use self.queried_user and assert_queried_user_exists (?)
-        local editor = Users:find_by_username(self.params.username)
-        if not editor then yield_error(err.nonexistent_user) end
+        local editor = assert_queried_user_exists(self)
 
         collection:update({
             editor_ids =
