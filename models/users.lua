@@ -149,6 +149,85 @@ local ActiveUsers = Model:extend('active_users', {
         return package.loaded.Users.roles[self.role] >=
             package.loaded.Users.roles[expected_role]
     end,
+    -- The roles this user may give `target` from the user admin UI, in
+    -- display order. An empty list means the role can't be changed at all.
+    -- This is the single source of truth for both the role menu and the
+    -- set_role API (see assert_can_set_role).
+    --   * Only moderators and admins can change roles.
+    --   * Nobody can be made an admin here; that requires database access.
+    --   * A student can only become a standard account. (The account stays
+    --     linked to the teacher who created it, but that teacher's rights
+    --     over it end: see is_teacher_of.)
+    --   * Moderators can't change the role of moderators or admins.
+    --   * 'student' is never in this list: a student needs a teacher, so
+    --     that goes through make_student instead (see can_make_student).
+    assignable_roles = function (self, target)
+        if not target or not self:has_min_role('moderator') then
+            return {}
+        end
+        if target.role == 'student' then
+            return { 'standard' }
+        end
+        if not self:isadmin() and target:has_min_role('moderator') then
+            return {}
+        end
+        return { 'standard', 'reviewer', 'moderator', 'banned' }
+    end,
+    -- Whether this user is the teacher in charge of `target`: they created
+    -- the account and it is still a student account. Once an account is no
+    -- longer a student, its former teacher has no say over it, even though
+    -- creator_id still names them.
+    is_teacher_of = function (self, target)
+        return (self.is_teacher and target ~= nil
+            and target.creator_id == self.id
+            and target.role == 'student') or false
+    end,
+    -- Whether this user may end all of `target`'s sessions: their own,
+    -- those of anybody whose role they could change (so a moderator can't
+    -- log out an admin or another moderator), and a teacher those of their
+    -- own students.
+    can_force_logout = function (self, target)
+        if not target then return false end
+        return target.id == self.id
+            or #self:assignable_roles(target) > 0
+            or self:is_teacher_of(target)
+    end,
+    -- Whether this user may be handed a password reset link for `target`,
+    -- in place of it being emailed: admins, and teachers for their own
+    -- students, who often have no email address of their own.
+    can_get_reset_link = function (self, target)
+        if not target then return false end
+        return self:isadmin() or self:is_teacher_of(target)
+    end,
+    -- Whether this user can be made the teacher of `student`: a teacher in
+    -- good standing, who is not a student themselves, and not the very
+    -- account that would become their student.
+    can_teach = function (self, student)
+        return (self.is_teacher
+            and not self:is_student()
+            and not self:isbanned()
+            and student ~= nil
+            and self.id ~= student.id) or false
+    end,
+    -- Whether this user may turn `target` into a student account (the
+    -- make_student API, which also needs the teacher who'll own it).
+    -- Anyone whose role this user can change qualifies, except themselves,
+    -- existing students, and teachers, who'd leave their own students
+    -- orphaned.
+    can_make_student = function (self, target)
+        return #self:assignable_roles(target) > 0
+            and target.id ~= self.id
+            and not target:is_student()
+            and not target.is_teacher
+    end,
+    can_assign_role = function (self, target, role)
+        for _, assignable in ipairs(self:assignable_roles(target)) do
+            if assignable == role then
+                return true
+            end
+        end
+        return false
+    end,
     has_one_of_roles = function (self, roles)
         for _, role in pairs(roles) do
             if self.role == role then
@@ -215,6 +294,17 @@ local ActiveUsers = Model:extend('active_users', {
     end
 })
 
+-- The exact name first: some older accounts have capitals or spaces at
+-- the ends of their usernames, and would never be found if the name were
+-- tidied up before looking.
+function ActiveUsers:find_by_username(username)
+    if type(username) ~= 'string' or username == '' then return nil end
+    local user = self:find({ username = username })
+    if user then return user end
+    local tidy = util.trim(username):lower()
+    if tidy == '' or tidy == username then return nil end
+    return self:find({ username = tidy })
+end
 
 ActiveUsers.MIN_PASSWORD_LENGTH = 8
 

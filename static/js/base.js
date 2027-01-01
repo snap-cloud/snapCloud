@@ -58,7 +58,7 @@ function genericError (errorString, title, isHtml) {
     doneLoading();
     alert(
         serverMessageHtml(errorString || 'Unknown error', isHtml),
-        { title: escapeHtml(localizer.localize(title || 'Error')) }
+        { title: localizer.localize(title || 'Error'), error: true }
     );
     console.error(errorString);
 };
@@ -138,19 +138,37 @@ Array.prototype.sortBy = function (parameter, reverse) {
     );
 };
 
-Cloud.redirect = function (response) {
-    if (!(response && response.redirect)) {
+// Assigning location.href a URL that differs from the current one only by
+// its #fragment scrolls instead of loading, so the page would keep showing
+// the state from before the request.
+Cloud.goTo = function (url) {
+    var here = location.href.split('#')[0],
+        there = new URL(url, location.href).href.split('#')[0];
+    if (here === there) {
         location.reload();
     } else {
-        if (response.title || response.message) {
-            alert(
-                serverMessageHtml(response.message, response.html),
-                { title: escapeHtml(localizer.localize(response.title)) },
-                () => location.href = response.redirect
-            );
+        location.href = url;
+    }
+};
+
+// Shows the response's message, if it has one, then goes where it says, or
+// reloads this page when it names nowhere.
+Cloud.redirect = function (response) {
+    var go = function () {
+        if (response && response.redirect) {
+            Cloud.goTo(response.redirect);
         } else {
-            location.href = response.redirect;
+            location.reload();
         }
+    };
+    if (response && (response.title || response.message)) {
+        alert(
+            serverMessageHtml(response.message, response.html),
+            { title: localizer.localize(response.title) },
+            go
+        );
+    } else {
+        go();
     }
 };
 
@@ -180,10 +198,12 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
         path,
         okResponse => {
             var response = JSON.parse(okResponse);
-            if (response && response.title) {
+            // Cloud.redirect shows the message itself; showing it here as
+            // well would put the same dialog up twice.
+            if (response && response.title && onSuccess !== Cloud.redirect) {
                 alert(
                     serverMessageHtml(response.message, response.html),
-                    { title: escapeHtml(localizer.localize(response.title)) },
+                    { title: localizer.localize(response.title) },
                     function () { onSuccess.call(this, response) }
                 );
             } else {
@@ -193,7 +213,7 @@ Cloud.prototype.apiRequest = function (method, path, onSuccess, body) {
         errorMessage => {
             alert(
                 serverMessageHtml(errorMessage),
-                { title: escapeHtml(localizer.localize('Error')) },
+                { title: localizer.localize('Error'), error: true },
                 Cloud.redirect
             )
         },

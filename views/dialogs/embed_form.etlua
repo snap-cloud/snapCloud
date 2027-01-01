@@ -36,46 +36,24 @@
                 </label>
             </div>
         </div>
-        <div class="mb-2 input-group">
-            <div class="embed-options--label-container">
-                <label for="embed-url" class="form-label"><%= locale.get('embed_url') %></label>
-                <button class="btn btn-outline-primary far fa-clipboard"
+        <div class="mb-2">
+            <span class="form-label d-block" id="embed-url-label"><%= locale.get('embed_url') %></span>
+            <div class="copy-box">
+                <pre tabindex="0" aria-labelledby="embed-url-label"><code id="embed-url"></code></pre>
+                <button class="btn btn-sm btn-outline-secondary copy-box--button"
                     type="button" aria-label="Click to copy Embed URL"
-                    onclick="
-                        if (navigator.clipboard) {
-                            navigator.clipboard.writeText(
-                                document.getElementById('embed-url').value
-                            );
-                        }"
-                ></button>
-            </div>
-            <div class="">
-                <textarea
-                    readonly=true
-                    rows=4
-                    id="embed-url" class="embed-options--embed-code-textarea form-control"
-                ></textarea>
+                    onclick="copyFromBox(this)"
+                ><i class="far fa-clipboard" aria-hidden="true"></i></button>
             </div>
         </div>
-        <div class="mb-1 input-group">
-            <div class="embed-options--label-container">
-                <label for="embed-iframe" class="form-label"><%= locale.get('embed_code') %></label>
-                <button class="btn btn-outline-primary far fa-clipboard"
+        <div class="mb-1">
+            <span class="form-label d-block" id="embed-iframe-label"><%= locale.get('embed_code') %></span>
+            <div class="copy-box">
+                <pre tabindex="0" aria-labelledby="embed-iframe-label"><code id="embed-iframe"></code></pre>
+                <button class="btn btn-sm btn-outline-secondary copy-box--button"
                     type="button" aria-label="Click to copy Embed Code"
-                    onclick="
-                        if (navigator.clipboard) {
-                            navigator.clipboard.writeText(
-                               document.getElementById('embed-iframe').value
-                            );
-                        }"
-                ></button>
-            </div>
-            <div class="">
-                <textarea
-                    readonly=true
-                    rows=7
-                    id="embed-iframe" class="embed-options--embed-code-textarea form-control"
-                ></textarea>
+                    onclick="copyFromBox(this)"
+                ><i class="far fa-clipboard" aria-hidden="true"></i></button>
             </div>
         </div>
     </fieldset>

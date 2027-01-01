@@ -52,7 +52,7 @@ local exceptions = {
 exceptions.get_user_info = function(session)
   local current_user = nil
   if session.username then
-    current_user = package.loaded.Users:find({ username = session.username })
+    current_user = package.loaded.Users:find_by_username(session.username)
   end
 
   if current_user then

@@ -45,6 +45,7 @@ require 'responses'
 require 'passwords'
 local validations = require('validation')
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
+local assert_exists = validations.assert_exists
 local validate_token = validations.validate_token
 local order_by_clause = validations.order_by_clause
 local filter_clause = validations.filter_clause
@@ -52,6 +53,11 @@ local filter_clause = validations.filter_clause
 -- Columns that requests may sort or filter users by. Anything else is
 -- rejected, as these names end up spliced straight into SQL.
 local sortable_columns = { created = true, username = true }
+-- Keep in sync with the sort dropdown in views/admin/user_admin.etlua
+local admin_sortable_columns = {
+    created = true, username = true, email = true,
+    session_count = true, last_login_at = true
+}
 -- Keep in sync with the filter dropdowns in views/admin/user_admin.etlua
 local filterable_columns = { verified = true, is_teacher = true, role = true }
 -- Local Snap!Cloud functions
@@ -81,8 +87,14 @@ UserController = {
         -- Only /user_admin sets apply_filters; every other listing built on
         -- this query, including the public /users page, ignores them.
         local filters = ''
+        local sortable = sortable_columns
         if self.apply_filters then
             filters = filter_clause(self.params, filterable_columns)
+            sortable = admin_sortable_columns
+            if self.params.filter_order_by and
+                    self.params.filter_order_by ~= '' then
+                self.params.order = self.params.filter_order_by
+            end
         end
 
         -- Only those who can already see email addresses search by them:
@@ -106,7 +118,8 @@ UserController = {
                 search_clause ..
                 filters ..
                 ' ORDER BY ' .. order_by_clause(
-                    self.params.order, sortable_columns, 'created'),
+                    self.params.order, sortable, 'created') ..
+                ' NULLS LAST',
             {
                 per_page = self.items_per_page or 15,
                 fields = self.fields or '*'
@@ -162,7 +175,7 @@ UserController = {
     login = capture_errors(function (self)
         rate_limit(self)
         -- Do not reveal whether the user exists or not
-        assert_user_exists(self, err.wrong_password)
+        assert_queried_user_exists(self, err.wrong_password)
         local password = self.params.password
         if not password then yield_error(err.wrong_password) end
         if verify_password(
@@ -283,8 +296,7 @@ UserController = {
 
         if self.queried_user then
             -- we're trying to change someone else's email
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
+            if not self.current_user:is_teacher_of(self.queried_user) then
                 -- that someone is not that someone else's teacher, only mods
                 -- or above can do that
                 assert_min_role(self, 'moderator')
@@ -338,8 +350,7 @@ UserController = {
 
         if self.queried_user then
             -- we're trying to change someone else's username
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
+            if not self.current_user:is_teacher_of(self.queried_user) then
                 -- that someone is not that someone else's teacher, only mods
                 -- or above can do that
                 assert_min_role(self, 'moderator')
@@ -351,7 +362,7 @@ UserController = {
             )
         end
 
-        local existing_user = Users:find({ username = self.params.new_username })
+        local existing_user = Users:find_by_username(self.params.new_username)
         local existing_zombie = DeletedUsers:find({ username = self.params.new_username })
 
         if existing_user or existing_zombie then
@@ -421,8 +432,13 @@ UserController = {
             end
         end
 
-        -- Only admins are allowed to retrieve the token URL
-        if self.params.do_not_email then assert_admin(self) end
+        -- The link itself, not an email: see Users >> can_get_reset_link.
+        if self.params.do_not_email then
+            assert_current_user_logged_in(self)
+            if not self.current_user:can_get_reset_link(self.queried_user) then
+                yield_error(err.auth)
+            end
+        end
 
         local token_url = create_token(
             self,
@@ -430,23 +446,21 @@ UserController = {
             self.queried_user,
             self.params.do_not_email
         )
+        -- Admins get the link itself, as markup. The page escapes any other
+        -- message, so that one has to say it's HTML.
+        local message
+        if self.params.do_not_email then
+            message = package.loaded.dialog(
+                'reset_password_link', { url = token_url })
+        else
+            message = 'A link to reset your password has been sent to your ' ..
+                'email address for your account.'
+        end
+
         return jsonResponse({
             title = 'Password reset',
-            message =
-                (self.params.do_not_email and
-                    ('Use this link to reset this user\'s password:' ..
-                    '<div class="d-flex gap-2 align-items-center mt-2"' ..
-                    ' style="max-width:480px">' ..
-                    '<input class="form-control form-control-sm" readonly' ..
-                    ' value="' .. token_url .. '">' ..
-                    '<button class="btn btn-sm btn-outline-secondary" type="button"' ..
-                    ' onclick="navigator.clipboard.writeText(' ..
-                    'this.previousElementSibling.value)">' ..
-                    'Copy</button></div>')
-                or
-                    ('A link to reset your password has been sent to your ' ..
-                    'email address for your account.')
-                ),
+            message = message,
+            html = not not self.params.do_not_email,
             redirect = self:build_url('/')
         })
     end),
@@ -591,7 +605,7 @@ UserController = {
             Projects:restore_for_user(zombie.username, zombie.deleted)
             zombie:update({ deleted = db.NULL })
             local user =
-                Users:find({ username = tostring(self.params.username) })
+                Users:find_by_username(self.params.username)
             if user then
                 return jsonResponse({
                     title = 'User revived',
@@ -614,7 +628,7 @@ UserController = {
         self.params.username = util.trim(tostring(self.params.username))
         -- app.lua looked up queried_user with the untrimmed name, so look
         -- it up again or " foo" would slip past the check for "foo".
-        self.queried_user = Users:find({ username = self.params.username })
+        self.queried_user = Users:find_by_username(self.params.username)
         validate.assert_valid(self.params, {
             { 'username', exists = true, min_length = 4,
                 max_length = 200 },
@@ -750,12 +764,15 @@ UserController = {
         assert_error(db.query('COMMIT;'))
         return jsonResponse({
             message = #usernames .. ' users created.',
-            title = 'Users created'
+            title = 'Users created',
+            redirect = self:build_url('learners')
         })
     end),
     learners = capture_errors(function (self)
         self.fields = 'username, created, email, creator_id, id, role, is_teacher, verified'
         self.search_email = true
+        self.params.order = order_by_clause(
+            self.params.filter_order_by, sortable_columns, 'created DESC')
         return UserController.run_query(
             self,
             db.interpolate_query(
@@ -796,7 +813,7 @@ UserController = {
             self.session.username = self.session.impersonator
             self.session.remember_token = self.session.impersonator_token
             self.current_user =
-                Users:find({ username = self.session.impersonator})
+                Users:find_by_username(self.session.impersonator)
             self.session.impersonator = nil
             self.session.impersonator_token = nil
             return jsonResponse({
@@ -838,18 +855,48 @@ UserController = {
             redirect = self.queried_user:url_for('site')
         })
     end),
+    -- POST /users/:username/make_student
+    -- Admin/moderator action: turn an existing account into a student of
+    -- the teacher named by the `creator` param. Students can't be made via
+    -- set_role, since a student account needs a teacher to belong to.
+    make_student = capture_errors(function (self)
+        assert_current_user_logged_in(self)
+        assert_queried_user_exists(self)
+        if not self.current_user:can_make_student(self.queried_user) then
+            yield_error(err.auth)
+        end
+        local creator = assert_exists(
+            Users:find_by_username(self.params.creator),
+            err.invalid_student_creator)
+        if not creator:can_teach(self.queried_user) then
+            yield_error(err.invalid_student_creator)
+        end
+        self.queried_user:update({
+            role = 'student',
+            creator_id = creator.id
+        })
+        return jsonResponse({
+            message =
+                'User ' .. self.queried_user.username ..
+                ' is now a student of ' .. creator.username,
+            title = 'Role set',
+            redirect = self.queried_user:url_for('site')
+        })
+    end),
     -- Admin/moderator action: rotate a user's remember_token, which
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
-        assert_min_role(self, 'moderator')
-        assert_user_exists(self)
+        assert_current_user_logged_in(self)
+        assert_queried_user_exists(self)
+        if not self.current_user:can_force_logout(self.queried_user) then
+            yield_error(err.auth)
+        end
         rotate_token_and_sync_session(self, self.queried_user)
         return jsonResponse({
             title = 'Sessions terminated',
             message = 'All sessions for ' ..
-                self.queried_user.username .. ' have been terminated.',
-            redirect = self.queried_user:url_for('site')
+                self.queried_user.username .. ' have been terminated.'
         })
     end),
     set_teacher = capture_errors(function (self)
@@ -887,7 +934,7 @@ UserController = {
     end),
     resend_verification = capture_errors(function (self)
         rate_limit(self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         if self.queried_user.verified then
             return okResponse(
                 'User ' .. self.queried_user.username ..
@@ -902,7 +949,7 @@ UserController = {
     end),
     follow = capture_errors(function (self)
         assert_current_user_logged_in(self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         Followers:create({
             follower_id = self.current_user.id,
             followed_id = self.queried_user.id
@@ -913,7 +960,7 @@ UserController = {
         })
     end),
     unfollow = capture_errors(function (self)
-        assert_user_exists(self)
+        assert_queried_user_exists(self)
         local follow = Followers:find({
             follower_id = self.current_user.id,
             followed_id = self.queried_user.id
@@ -1080,7 +1127,7 @@ app:match(
             end
 
             if not token then yield_error(err.invalid_token) end
-            local user = Users:find({ username = token.username })
+            local user = Users:find_by_username(token.username)
             if not user then yield_error(err.nonexistent_user) end
 
             -- Check whether user had already been verified

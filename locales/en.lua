@@ -177,6 +177,15 @@ local locale = {
     ok = "Ok",
     cancel = "Cancel",
     confirm = "Confirm",
+    continue = "Continue",
+
+    -- Sort menu on a user's projects and collections
+    -- ==============================================
+    sort_by = "Sort by",
+    sort_project_name = "Project name",
+    sort_collection_name = "Collection name",
+    sort_newest = "Newest", -- follows "Created" in the sort menu
+    sort_oldest = "Oldest", -- follows "Created" in the sort menu
 
     -- Explore page
     -- ============
@@ -279,10 +288,14 @@ local locale = {
     -- ============
     profile_title = "@1's profile", -- @1 becomes the user's username
     join_date = "Joined", -- date of user creation follows
+    session_count = "Sessions",
+    last_login = "Last login", -- date of last login follows, or "never"
     delete_date = "Deleted", -- date of user deletion follows
     email = "Email",
     role = "Role",
     update_role = "Update Role",
+    student_creator_prompt = "Username of the teacher that @1 will be a student of?",
+    role_locked = "You can't change this user's role.",
     teacher = "Teacher",
     -- User roles
     student = "student",
@@ -426,6 +439,8 @@ Want to know more? Visit @2]],
     delete_usr = "Delete",
     perma_delete_usr = "Delete Permanently",
     revive_usr = "Revive",
+    logout_all_sessions = "Log Out All Sessions",
+    confirm_logout_all_sessions = "Are you sure you want to log user @1 out of all of their sessions?",
     confirm_revive = "Are you sure you want to undelete user @1?",
     -- New email dialog
     new_email = "New email",

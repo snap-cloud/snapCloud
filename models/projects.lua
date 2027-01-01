@@ -25,6 +25,7 @@ local db = package.loaded.db
 local Model = package.loaded.Model
 
 local escape = require('lapis.util').escape
+local canonical_url = require('lib.util').canonical_url
 local disk = package.loaded.disk
 
 -- Generated schema dump: (do not edit)
@@ -175,10 +176,8 @@ local ActiveProjects = Model:extend('active_projects', {
         return result
     end,
     url_for = function (self, purpose, dev_version)
-        -- For some small % of requests the host is nil.
-        local domain = ngx.var.http_host or 'snap.berkeley.edu'
-        local base = ngx and ngx.var and ngx.var.scheme .. '://' .. domain .. '/' or ''
-        base = base .. (dev_version and 'snap/dev/' or 'snap/') .. 'snap.html'
+        local base =
+            (dev_version and '/versions/dev/' or '/snap/') .. 'snap.html'
         local urls = {
             viewer = base ..
                 '#present:Username=' .. escape(self.username) ..
@@ -192,9 +191,9 @@ local ActiveProjects = Model:extend('active_projects', {
             site = '/project?username=' .. escape(self.username) ..
                 '&projectname=' .. escape(self.projectname),
             author = '/user?username=' .. escape(self.username),
-            embed = 'https://snap.berkeley.edu/embed?projectname=' ..
+            embed = canonical_url('/embed?projectname=' ..
                 escape(self.projectname) .. '&username=' ..
-                escape(self.username)
+                escape(self.username))
         }
         return urls[purpose]
     end,
