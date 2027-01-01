@@ -8,33 +8,29 @@ local columns = {
     project = {
         updated = 'lastupdated DESC',
         name = 'projectname ASC',
-        created = 'created',
-        updated_label = 'updated_date',
-        created_label = 'created_date'
+        created = 'created'
     },
     collection = {
         updated = 'updated_at DESC',
         name = 'name ASC',
-        created = 'collections.created_at',
-        updated_label = 'collection_updated_date',
-        created_label = 'collection_created_date'
+        created = 'collections.created_at'
     }
 }
 
 -- item_type is 'project' or 'collection'
 return function (item_type)
     local order = columns[item_type]
-    local created = locale.get(order.created_label)
     return {
         selector = 'order_by',
         label = locale.get('sort_by'),
         options = {
-            { label = locale.get(order.updated_label), value = order.updated },
+            { label = locale.get('sort_recently_updated'),
+                value = order.updated },
             { label = locale.get('sort_' .. item_type .. '_name'),
                 value = order.name },
-            { label = created .. ' (' .. locale.get('sort_newest') .. ')',
+            { label = locale.get('sort_newest'),
                 value = order.created .. ' DESC' },
-            { label = created .. ' (' .. locale.get('sort_oldest') .. ')',
+            { label = locale.get('sort_oldest'),
                 value = order.created .. ' ASC' },
         }
     }
