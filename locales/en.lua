@@ -178,6 +178,14 @@ local locale = {
     cancel = "Cancel",
     confirm = "Confirm",
 
+    -- Sort menu on a user's projects and collections
+    -- ==============================================
+    sort_by = "Sort by",
+    sort_last_updated = "Last updated",
+    sort_project_name = "Project name",
+    sort_collection_name = "Collection name",
+    sort_created = "Created",
+
     -- Explore page
     -- ============
     published_projects = "Published Projects",
