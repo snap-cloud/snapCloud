@@ -304,6 +304,15 @@ local assert_can_edit_project = function (self, project)
     return project
 end
 
+-- A project the current user may not see gets the same answer as one that
+-- does not exist.
+local assert_can_view_project = function (self, project)
+    if not project or not project:is_visible_to(self.current_user) then
+        yield_error(err.nonexistent_project)
+    end
+    return project
+end
+
 assert_project_exists = function (self, project)
     local proj = self.project or project
     if not proj then
@@ -651,6 +660,7 @@ return {
     assert_exists = assert_exists,
     assert_current_user_logged_in = assert_current_user_logged_in,
     assert_can_edit_project = assert_can_edit_project,
+    assert_can_view_project = assert_can_view_project,
     is_likely_course_work = is_likely_course_work,
     validate_token = validate_token,
     order_by_clause = order_by_clause,

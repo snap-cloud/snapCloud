@@ -198,11 +198,13 @@ local ActiveProjects = Model:extend('active_projects', {
         return urls[purpose]
     end,
     -- Shared and published projects are visible to anyone; a private one
-    -- only to its owner and admins. A nil user is a logged-out visitor.
+    -- only to its owner and to moderators and above. A nil user is a
+    -- logged-out visitor.
     is_visible_to = function (self, user)
         if self.ispublic or self.ispublished then return true end
         if not user then return false end
-        return user.username == self.username or user:isadmin()
+        return user.username == self.username
+            or user:has_min_role('moderator')
     end,
     -- The owner, or a moderator and above.
     is_editable_by = function (self, user)
