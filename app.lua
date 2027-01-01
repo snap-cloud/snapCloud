@@ -137,8 +137,8 @@ local function establish_session(self)
 end
 
 -- Lapis calls this once per cookie it writes. The policy (Secure, HttpOnly,
--- SameSite, Max-Age for "remember me", no Domain so __Host- works) and the
--- expiry of the legacy session cookie live in lib/cookies.lua.
+-- SameSite, Max-Age for "remember me", no Domain so __Host- works) lives in
+-- lib/cookies.lua.
 app.cookie_attributes = function (self, name)
     return cookies.attributes(self, name)
 end
@@ -229,10 +229,9 @@ app:before_filter(function (self)
     end
     ]]--
 
-    -- Must run before anything reads self.session: lapis decodes the session
-    -- cookie on first access and keeps the result, so a stale twin of the
-    -- cookie has to be dealt with first. See lib/cookies.lua.
-    cookies.drop_encoded_twins(self)
+    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
+    -- Before anything reads the session: the language is read just below.
+    cookies.upgrade_old_session(self)
 
     -- Make locale available to all routes and templates
     self.locale = package.loaded.locale
@@ -339,7 +338,7 @@ app:before_filter(function (self)
             package.loaded.util.unescape(
                 tostring(self.params.username)):lower()
         self.queried_user =
-            package.loaded.Users:find({ username = self.params.username })
+            package.loaded.Users:find_by_username(self.params.username)
     elseif self.params.user_id and self.params.user_id ~= '' then
         self.queried_user =
             package.loaded.Users:find({ id = self.params.user_id })
@@ -361,10 +360,6 @@ app:before_filter(function (self)
                 )
         end
     end
-
-    -- Users still carrying the pre-__Host- session cookie are moved over
-    -- (and the old cookie expired) before the session is used.
-    cookies.migrate_legacy_session(self)
 
     establish_session(self)
 

@@ -54,8 +54,23 @@ local sortable_columns = {
     firstpublished = true,
     lastupdated = true,
     created = true,
-    flag_count = true
+    flag_count = true,
+    projectname = true
 }
+-- What anybody may sort one user's projects by: their public projects page
+-- and My Projects. Keep in sync with views/partials/sort_menu.lua.
+local owner_sortable_columns = {
+    lastupdated = true,
+    projectname = true,
+    created = true
+}
+-- The order for a listing of one user's projects: the visitor's choice from
+-- the sort menu, checked against the columns above, or last updated first.
+local function owner_order(self)
+    return order_by_clause(
+        self.params.filter_order_by, owner_sortable_columns,
+        'lastupdated DESC')
+end
 
 -- Class work: Projects:is_class_work and Projects:set_class_work_tree
 -- hold the flag logic; the controller only parses the request.
@@ -80,7 +95,9 @@ ProjectController = {
           elseif (self.params.filter_bookmarked == 'false') then -- could be nil
             filters = ' AND NOT id IN (SELECT project_id FROM bookmarks)'
           end
-          if self.params.filter_order_by then
+          -- Explore's sort menu. Listings of one user's projects have set
+          -- their order already: see owner_order.
+          if self.params.filter_order_by and not self.params.order then
             self.params.order = self.params.filter_order_by
           end
         end
@@ -203,7 +220,7 @@ ProjectController = {
         )
     end),
     my_projects = capture_errors(function (self)
-        self.params.order = 'lastupdated DESC'
+        self.params.order = owner_order(self)
         return ProjectController.run_query(
             self,
             db.interpolate_query('WHERE username = ?', self.session.username)
@@ -213,7 +230,7 @@ ProjectController = {
         if users_match(self) and not self.params.show_public then
             return ProjectController.my_projects(self)
         else
-            self.params.order = 'lastupdated DESC'
+            self.params.order = owner_order(self)
             return ProjectController.run_query(
                 self,
                 db.interpolate_query(
@@ -456,7 +473,7 @@ ProjectController = {
 
         local flagger =
             self.params.flagger and
-                Users:find({ username = tostring(self.params.flagger) }) or
+                Users:find_by_username(self.params.flagger) or
                 self.current_user
 
         -- flag:delete() fails with an internal Lapis error
@@ -528,30 +545,50 @@ ProjectController = {
         return okResponse()
     end),
     mark_as_remix = capture_errors(function (self)
-        if not users_match(self) then
-            assert_min_role(self, 'moderator')
+        local project = assert_can_view_project(
+            self, Projects:find({ id = self.params.id }))
+        if not project:can_be_marked_as_remix_by(self.current_user) then
+            yield_error(err.auth)
         end
 
-        local original_project =
+        local original_project = assert_can_view_project(
+            self,
             Projects:find(
                 tostring(self.params.original_username),
                 tostring(self.params.original_projectname)
-            )
-        if original_project then
-            -- remixes has a primary key on (original, remixed); marking the
-            -- same remix twice is a no-op rather than an error.
-            db.insert('remixes', {
-                original_project_id = original_project.id,
-                remixed_project_id = self.params.id,
-                created = self.params.created
-            }, { on_conflict = 'do_nothing' })
-            -- The remix may itself have been remixed before it was linked
-            -- to its original, so flag its whole subtree, not just itself.
-            if original_project.likely_class_work then
-                Projects:set_class_work_tree(self.params.id, true)
-            end
+            ))
+        if original_project.id == project.id or db.select(
+                [[1 FROM remixes
+                    WHERE original_project_id = ? AND remixed_project_id = ?
+                    LIMIT 1]],
+                project.id, original_project.id)[1] then
+            yield_error({
+                msg = 'A project cannot be a remix of itself, ' ..
+                    'or of one of its own remixes',
+                status = 400
+            })
         end
 
+        -- remixes has a primary key on (original, remixed); marking the
+        -- same remix twice is a no-op rather than an error.
+        db.insert('remixes', {
+            original_project_id = original_project.id,
+            remixed_project_id = project.id,
+            created = db.format_date()
+        }, { on_conflict = 'do_nothing' })
+        -- The remix may itself have been remixed before it was linked
+        -- to its original, so flag its whole subtree, not just itself.
+        if original_project.likely_class_work then
+            Projects:set_class_work_tree(project.id, true)
+        end
+
+        return okResponse()
+    end),
+    unmark_as_remix = capture_errors(function (self)
+        assert_min_role(self, 'moderator')
+        local project = assert_project_exists(
+            self, Projects:find({ id = self.params.id }))
+        db.delete('remixes', { remixed_project_id = project.id })
         return okResponse()
     end),
     xml = capture_errors(function (self)
@@ -654,7 +691,7 @@ ProjectController = {
             { 'username', exists = true }
         })
 
-        assert_all({assert_user_exists, assert_users_match}, self)
+        assert_all({assert_queried_user_exists, assert_users_match}, self)
 
         -- Read request body and parse it into JSON
         ngx.req.read_body()

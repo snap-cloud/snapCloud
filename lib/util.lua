@@ -29,10 +29,14 @@ local function capitalize(str)
     return str:gsub("^%l", string.upper)
 end
 
--- Absolute URL for links that leave the site, such as password reset and
--- email verification links. self:build_url() takes its host from the
--- request's Host header, which an attacker can set to their own domain and
--- have the victim emailed a link pointing there. This uses configuration only.
+-- Absolute URL for links that leave the site: password reset and email
+-- verification links, and the embed code people paste into other pages.
+-- self:build_url() takes its host from the request's Host header, which an
+-- attacker can set to their own domain and have the victim emailed a link
+-- pointing there. This uses configuration only:
+--   1. CLOUD_URL, when it is set;
+--   2. on production and staging, https://HOSTNAME;
+--   3. in development, http://localhost and the port we listen on.
 local function canonical_url(path)
     local base = config.cloud_url
     if not base or base == '' then

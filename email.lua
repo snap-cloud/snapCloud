@@ -43,9 +43,12 @@ mail_bodies = {
     password_changed = '<h1>Your password has been reset</h1>' ..
                        '<p>Your password has been successfully changed.</p>' ..
                        '<p>If you did not make this change, please contact us immediately.</p>',
-    email_changed = '<h1>Your email address has been changed</h1>' ..
-                    '<p>The email address of your Snap<em>!</em> account has been changed, and this address is no longer associated with it.</p>' ..
-                    '<p>If you did not make or ask for this change, please contact us immediately.</p>',
+    email_changed = function (user, changed_by)
+        local contact = escape_html(config.mail_contact)
+        return '<h1>Your email address has been changed</h1>' ..
+        '<p>The email address for the Snap<em>!</em> account <strong>' .. escape_html(user.username) .. '</strong> has been changed to <strong>' .. escape_html(user.email) .. '</strong> by the user <strong>' .. escape_html(changed_by.username) .. '</strong>. This address is no longer associated with the account.</p>' ..
+        '<p>If you did not make or ask for this change, please contact us immediately at <a href="mailto:' .. contact .. '">' .. contact .. '</a>.</p>'
+    end,
     project_unpublished = '<h1>Your project has been unpublished</h1>' ..
                           '<p>One of your projects has been unpublished from the Snap<em>!</em> community website by a system ',
     project_deleted = '<h1>Your project has been deleted</h1>' ..
@@ -62,7 +65,7 @@ mail_bodies = {
                         '<p>Remember, do not abuse your newly acquired powers and use them responsibly.</p>',
     set_role_moderator = '<h1>You are now a moderator</h1>' ..
                          '<p>You have been appointed moderator in the Snap<em>!</em> community website.</p>' ..
-                         '<p>As a moderator, you can now verify users manually, upgrade other users to reviewers, unpublish and delete projects that violate our code of conduct, and ban or permanently delete re-offending users.</p>' ..
+                         '<p>As a moderator, you can now verify users manually, upgrade other users to reviewers or moderators, unpublish and delete projects that violate our code of conduct, and ban or permanently delete re-offending users.</p>' ..
                          '<p><strong>Banning a user should be your very last resort. Deleting a user should never be necessary.</strong></p>' ..
                          '<p>Remember, do not abuse your newly acquired powers and use them responsibly.</p>' ,
     set_role_admin = '<h1>You are now an administrator</h1>' ..
