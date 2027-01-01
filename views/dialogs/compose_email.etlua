@@ -1,4 +1,4 @@
-<form class="email-compose col-12 col-md-8">
+<form class="email-compose">
     <fieldset>
         <div class="mb-3">
             <label for="subject" class="form-label">

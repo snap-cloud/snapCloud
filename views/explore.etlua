@@ -10,7 +10,10 @@
 <% end %>
 <%
 local filters = {}
-if current_user and current_user:isadmin() then
+if params.username then
+  -- The public projects of one user: anybody may sort them.
+  filters = { require('views.partials.sort_menu')('project') }
+elseif current_user and current_user:isadmin() then
   filters = {
             {
                 selector = 'bookmarked',
@@ -41,7 +44,8 @@ render(
         items_per_row = 6,
         show_if_empty = true,
         with_search = true,
-        filter_descriptors = filters
+        filter_descriptors = filters,
+        filter_column_class = params.username and 'col-auto' or nil
     }
 )
 %>

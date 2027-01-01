@@ -1,33 +1,19 @@
-<script src="https://cdn.jsdelivr.net/npm/marked@1.1.0/marked.min.js" integrity="sha256-GGbzkRkTtLnv3bOg61WAnkjYHxtsiVqu+tjMj6ssDVw=" crossorigin="anonymous"></script>
-<div id="beetle-article">
-</div>
-<script>
-	fetch('static/doc/beetle/index.md').then(response => response.text()).then(
-		text => {
-			let article = document.querySelector('#beetle-article');
-			article.innerHTML = marked(text);
-			// Accessibility: tie each image to the visually hidden text
-			// translation of its script that follows it in the markdown.
-			article.querySelectorAll('img + span.visually-hidden').forEach(
-				(description, index) => {
-					description.id = 'beetle-image-description-' + index;
-					description.previousElementSibling.setAttribute(
-						'aria-describedby', description.id
-					);
-				}
-			);
-			// Accessibility: give table cells header context, and hide the
-			// empty rows that are only used as visual spacers.
-			article.querySelectorAll('table').forEach(table => {
-				table.querySelectorAll('thead th').forEach(
-					th => th.setAttribute('scope', 'col')
-				);
-				table.querySelectorAll('tbody tr').forEach(row => {
-					if (!row.textContent.trim() && !row.querySelector('img')) {
-						row.setAttribute('aria-hidden', 'true');
-					}
-				});
-			});
-		}
-	);
-</script>
+<% content_for('title', '3D Beetle') %>
+<h1>Where is Beetle Blocks???</h1>
+
+<p>Dear former Beetle Blocks users - we are deeply sorry to inform you that due
+to a billing problem with our cloud provider we have unfortunately lost all of
+our and your project data, with no means to recover any of it :'(</p>
+
+<p>As a replacement, though, we do have a new extension for Snap<em>!</em> that
+supports all that Beetle Blocks did, and some more.</p>
+
+<p>The 3D Beetle extension is officially part of
+<a href="/run">Snap<em>!</em></a>.</p>
+
+<p>To load it, navigate to the <em>project menu</em>, select
+<em>Libraries</em> and import the <em>3D Beetle</em> extension.</p>
+
+<p>You can find the
+<a href="https://docs.snap.berkeley.edu/appendix/libraries/beetle/">documentation
+in the new Snap<em>!</em> manual</a>.</p>

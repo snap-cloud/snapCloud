@@ -149,62 +149,90 @@ local ActiveUsers = Model:extend('active_users', {
         return package.loaded.Users.roles[self.role] >=
             package.loaded.Users.roles[expected_role]
     end,
-    -- May this user act on target's account: change the email or username it
-    -- is known by, and whatever else amounts to controlling the account?
-    -- Answers true or false and never raises, whatever target is.
-    --   * Admins may manage every account, other admins and their own included
-    --     (they can already become and set the role of any user).
-    --   * Moderators may manage their own account and accounts whose role
-    --     ranks strictly below moderator. Not other moderators, not admins.
-    --   * Teachers may manage the learner accounts they created, for as long
-    --     as the learner's role ranks strictly below the teacher's.
-    --   * Nobody else may manage anyone through this rule. What every user
-    --     can do to their own account (with their password) is not decided
-    --     here.
-    -- Controllers should not call this directly to protect an action; use the
-    -- assert_can_manage_user guard in validation.lua.
-    can_manage = function (self, target)
-        local roles = package.loaded.Users.roles
-        if type(target) ~= 'table' or not target.id then return false end
-        local own_rank, target_rank = roles[self.role], roles[target.role]
-        if not own_rank then return false end
-        if self.role == 'admin' then return true end
-        if own_rank >= roles.moderator and target.id == self.id then
-            return true
-        end
-        if not target_rank or own_rank <= target_rank then return false end
-        if own_rank >= roles.moderator then return true end
-        return (self.is_teacher and self.id ~= nil
-            and target.creator_id == self.id) or false
-    end,
-    -- Which roles may this user give to target through the site?
-    -- Returns a set ({ role = true }); empty when nothing is allowed. Never
-    -- raises. Controllers use the assert_can_set_role guard in validation.lua;
-    -- the profile view uses this to list only the roles that will work.
-    --   * The admin role is console-only: nobody is made an admin, and no
-    --     admin's role is changed, through the site (see docs/ROLES.md).
-    --   * Only admins appoint (or demote) moderators.
-    --   * Moderators set reviewer, standard and banned on accounts ranking
-    --     below moderator.
-    --   * A learner account (one a teacher created) is only ever a student
-    --     or banned, so unbanning it cannot hand it a wider role.
-    settable_roles_for = function (self, target)
-        local roles = package.loaded.Users.roles
-        if type(target) ~= 'table' or not target.id then return {} end
-        local own_rank, target_rank = roles[self.role], roles[target.role]
-        if not own_rank or not target_rank then return {} end
-        if own_rank < roles.moderator then return {} end
-        if target.role == 'admin' or target.id == self.id then return {} end
-        if target.role == 'moderator' and self.role ~= 'admin' then
+    -- The roles this user may give `target` from the user admin UI, in
+    -- display order. An empty list means the role can't be changed at all.
+    -- This is the single source of truth for both the role menu and the
+    -- set_role API (see assert_can_set_role).
+    --   * Only moderators and admins can change roles.
+    --   * Nobody can be made an admin here; that requires database access.
+    --   * A student can only become a standard account. (The account stays
+    --     linked to the teacher who created it, but that teacher's rights
+    --     over it end: see is_teacher_of.)
+    --   * Moderators can't change the role of admins, nor their own.
+    --   * 'student' is never in this list: a student needs a teacher, so
+    --     that goes through make_student instead (see can_make_student).
+    assignable_roles = function (self, target)
+        if not target or not self:has_min_role('moderator') then
             return {}
         end
-        if target.role == 'student' or
-                (target.role == 'banned' and target.creator_id) then
-            return { student = true, banned = true }
+        if target.role == 'student' then
+            return { 'standard' }
         end
-        local allowed = { reviewer = true, standard = true, banned = true }
-        if self.role == 'admin' then allowed.moderator = true end
-        return allowed
+        if not self:isadmin()
+                and (target:isadmin() or target.id == self.id) then
+            return {}
+        end
+        return { 'standard', 'reviewer', 'moderator', 'banned' }
+    end,
+    -- Whether this user is the teacher in charge of `target`: they created
+    -- the account and it is still a student account. Once an account is no
+    -- longer a student, its former teacher has no say over it, even though
+    -- creator_id still names them.
+    is_teacher_of = function (self, target)
+        return (self.is_teacher and target ~= nil
+            and target.creator_id == self.id
+            and target.role == 'student') or false
+    end,
+    -- Whether this user may change the username and email of `target`,
+    -- which is enough to take the account over: anybody whose role they
+    -- could change (so not a moderator for an admin, nor for themselves),
+    -- and a teacher for their own students.
+    can_manage_account = function (self, target)
+        if not target then return false end
+        return #self:assignable_roles(target) > 0
+            or self:is_teacher_of(target)
+    end,
+    -- Whether this user may end all of `target`'s sessions: their own, and
+    -- those of any account they can manage.
+    can_force_logout = function (self, target)
+        if not target then return false end
+        return target.id == self.id or self:can_manage_account(target)
+    end,
+    -- Whether this user may be handed a password reset link for `target`,
+    -- in place of it being emailed: admins, and teachers for their own
+    -- students, who often have no email address of their own.
+    can_get_reset_link = function (self, target)
+        if not target then return false end
+        return self:isadmin() or self:is_teacher_of(target)
+    end,
+    -- Whether this user can be made the teacher of `student`: a teacher in
+    -- good standing, who is not a student themselves, and not the very
+    -- account that would become their student.
+    can_teach = function (self, student)
+        return (self.is_teacher
+            and not self:is_student()
+            and not self:isbanned()
+            and student ~= nil
+            and self.id ~= student.id) or false
+    end,
+    -- Whether this user may turn `target` into a student account (the
+    -- make_student API, which also needs the teacher who'll own it).
+    -- Anyone whose role this user can change qualifies, except themselves,
+    -- existing students, and teachers, who'd leave their own students
+    -- orphaned.
+    can_make_student = function (self, target)
+        return #self:assignable_roles(target) > 0
+            and target.id ~= self.id
+            and not target:is_student()
+            and not target.is_teacher
+    end,
+    can_assign_role = function (self, target, role)
+        for _, assignable in ipairs(self:assignable_roles(target)) do
+            if assignable == role then
+                return true
+            end
+        end
+        return false
     end,
     has_one_of_roles = function (self, roles)
         for _, role in pairs(roles) do
@@ -272,6 +300,17 @@ local ActiveUsers = Model:extend('active_users', {
     end
 })
 
+-- The exact name first: some older accounts have capitals or spaces at
+-- the ends of their usernames, and would never be found if the name were
+-- tidied up before looking.
+function ActiveUsers:find_by_username(username)
+    if type(username) ~= 'string' or username == '' then return nil end
+    local user = self:find({ username = username })
+    if user then return user end
+    local tidy = util.trim(username):lower()
+    if tidy == '' or tidy == username then return nil end
+    return self:find({ username = tidy })
+end
 
 ActiveUsers.MIN_PASSWORD_LENGTH = 8
 

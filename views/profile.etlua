@@ -55,7 +55,11 @@
             '<%- locale.get('warning_no_return') %>' +
             ' <i class="warning fa fa-exclamation-triangle"></i>',
             () => { location.href = 'delete_user' },
-            confirmTitle('<%- locale.get('delete_my_user') %>')
+            {
+                title: <%- util.js_string(locale.get('delete_my_user')) %>,
+                done: <%- util.js_string(locale.get('delete_button')) %>,
+                danger: true
+            }
         );
     };
 </script>
