@@ -184,8 +184,9 @@ local locale = {
     sort_by = "Sort by",
     sort_project_name = "Project name",
     sort_collection_name = "Collection name",
-    sort_newest = "Newest", -- follows "Created" in the sort menu
-    sort_oldest = "Oldest", -- follows "Created" in the sort menu
+    sort_recently_updated = "Recently Updated",
+    sort_newest = "Newest",
+    sort_oldest = "Oldest",
 
     -- Explore page
     -- ============
