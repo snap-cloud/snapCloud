@@ -846,7 +846,9 @@ UserController = {
     -- the teacher named by the `creator` param. Students can't be made via
     -- set_role, since a student account needs a teacher to belong to.
     make_student = capture_errors(function (self)
-        assert_min_role(self, 'moderator')
+        -- Someone is logged in, and the account named in the URL exists.
+        -- Who may do this is the model's call: Users >> can_make_student.
+        assert_current_user_logged_in(self)
         assert_user_exists(self)
         if not self.current_user:can_make_student(self.queried_user) then
             yield_error(err.auth)
@@ -855,11 +857,7 @@ UserController = {
         local creator = type(creator_name) == 'string'
             and creator_name ~= ''
             and Users:find({ username = util.trim(creator_name):lower() })
-        if not creator
-                or not creator.is_teacher
-                or creator:is_student()
-                or creator:isbanned()
-                or creator.id == self.queried_user.id then
+        if not creator or not creator:can_teach(self.queried_user) then
             yield_error(err.invalid_student_creator)
         end
         self.queried_user:update({
@@ -878,10 +876,10 @@ UserController = {
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
+        -- Someone is logged in, and the account named in the URL exists.
+        -- Who may do this is the model's call: Users >> can_force_logout.
         assert_current_user_logged_in(self)
         assert_user_exists(self)
-        -- Moderators by the role hierarchy, teachers over their students:
-        -- see Users >> can_force_logout.
         if not self.current_user:can_force_logout(self.queried_user) then
             yield_error(err.auth)
         end
