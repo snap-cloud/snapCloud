@@ -174,7 +174,6 @@ UserController = {
         })
     end),
     login = capture_errors(function (self)
-        rate_limit(self)
         -- Failed logins are counted on the server, per username and per
         -- address, for unknown usernames too. Over the limit, the password
         -- is not even checked.
