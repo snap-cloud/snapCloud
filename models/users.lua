@@ -199,6 +199,16 @@ local ActiveUsers = Model:extend('active_users', {
         if not target then return false end
         return self:isadmin() or self:is_teacher_of(target)
     end,
+    -- Whether this user can be made the teacher of `student`: a teacher in
+    -- good standing, who is not a student themselves, and not the very
+    -- account that would become their student.
+    can_teach = function (self, student)
+        return (self.is_teacher
+            and not self:is_student()
+            and not self:isbanned()
+            and student ~= nil
+            and self.id ~= student.id) or false
+    end,
     -- Whether this user may turn `target` into a student account (the
     -- make_student API, which also needs the teacher who'll own it).
     -- Anyone whose role this user can change qualifies, except themselves,
