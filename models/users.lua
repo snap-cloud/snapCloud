@@ -294,11 +294,16 @@ local ActiveUsers = Model:extend('active_users', {
     end
 })
 
+-- The exact name first: some older accounts have capitals or spaces at
+-- the ends of their usernames, and would never be found if the name were
+-- tidied up before looking.
 function ActiveUsers:find_by_username(username)
-    if type(username) ~= 'string' then return nil end
-    username = util.trim(username):lower()
-    if username == '' then return nil end
-    return self:find({ username = username })
+    if type(username) ~= 'string' or username == '' then return nil end
+    local user = self:find({ username = username })
+    if user then return user end
+    local tidy = util.trim(username):lower()
+    if tidy == '' or tidy == username then return nil end
+    return self:find({ username = tidy })
 end
 
 ActiveUsers.MIN_PASSWORD_LENGTH = 8

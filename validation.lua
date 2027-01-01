@@ -150,9 +150,9 @@ err = {
 }
 
 -- NOTE: From now on, define local functions, and export them at the bottom of this file.
-local assert_exists = function (resource)
+local assert_exists = function (resource, message)
     if not resource then
-        yield_error(err.generic_not_found)
+        yield_error(message or err.generic_not_found)
     end
     return resource
 end
