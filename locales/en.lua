@@ -283,6 +283,8 @@ local locale = {
     email = "Email",
     role = "Role",
     update_role = "Update Role",
+    student_creator_prompt = "Username of the teacher that @1 will be a student of?",
+    role_locked = "You can't change this user's role.",
     teacher = "Teacher",
     -- User roles
     student = "student",
@@ -426,6 +428,8 @@ Want to know more? Visit @2]],
     delete_usr = "Delete",
     perma_delete_usr = "Delete Permanently",
     revive_usr = "Revive",
+    logout_all_sessions = "Log Out All Sessions",
+    confirm_logout_all_sessions = "Are you sure you want to log user @1 out of all of their sessions?",
     confirm_revive = "Are you sure you want to undelete user @1?",
     -- New email dialog
     new_email = "New email",

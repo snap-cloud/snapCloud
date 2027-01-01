@@ -45,6 +45,7 @@ require 'responses'
 require 'passwords'
 local validations = require('validation')
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
+local assert_exists = validations.assert_exists
 local validate_token = validations.validate_token
 local order_by_clause = validations.order_by_clause
 local filter_clause = validations.filter_clause
@@ -283,8 +284,7 @@ UserController = {
 
         if self.queried_user then
             -- we're trying to change someone else's email
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
+            if not self.current_user:is_teacher_of(self.queried_user) then
                 -- that someone is not that someone else's teacher, only mods
                 -- or above can do that
                 assert_min_role(self, 'moderator')
@@ -338,8 +338,7 @@ UserController = {
 
         if self.queried_user then
             -- we're trying to change someone else's username
-            if not (self.current_user.is_teacher and
-                (self.queried_user.creator_id == self.current_user.id)) then
+            if not self.current_user:is_teacher_of(self.queried_user) then
                 -- that someone is not that someone else's teacher, only mods
                 -- or above can do that
                 assert_min_role(self, 'moderator')
@@ -421,8 +420,13 @@ UserController = {
             end
         end
 
-        -- Only admins are allowed to retrieve the token URL
-        if self.params.do_not_email then assert_admin(self) end
+        -- The link itself, not an email: see Users >> can_get_reset_link.
+        if self.params.do_not_email then
+            assert_current_user_logged_in(self)
+            if not self.current_user:can_get_reset_link(self.queried_user) then
+                yield_error(err.auth)
+            end
+        end
 
         local token_url = create_token(
             self,
@@ -750,7 +754,8 @@ UserController = {
         assert_error(db.query('COMMIT;'))
         return jsonResponse({
             message = #usernames .. ' users created.',
-            title = 'Users created'
+            title = 'Users created',
+            redirect = self:build_url('learners')
         })
     end),
     learners = capture_errors(function (self)
@@ -838,18 +843,53 @@ UserController = {
             redirect = self.queried_user:url_for('site')
         })
     end),
+    -- POST /users/:username/make_student
+    -- Admin/moderator action: turn an existing account into a student of
+    -- the teacher named by the `creator` param. Students can't be made via
+    -- set_role, since a student account needs a teacher to belong to.
+    make_student = capture_errors(function (self)
+        assert_current_user_logged_in(self)
+        assert_queried_user_exists(self)
+        if not self.current_user:can_make_student(self.queried_user) then
+            yield_error(err.auth)
+        end
+        local creator = assert_exists(
+            Users:find_by_username(self.params.creator),
+            err.invalid_student_creator)
+        if not creator:can_teach(self.queried_user) then
+            yield_error(err.invalid_student_creator)
+        end
+        self.queried_user:update({
+            role = 'student',
+            creator_id = creator.id
+        })
+        return jsonResponse({
+            message =
+                'User ' .. self.queried_user.username ..
+                ' is now a student of ' .. creator.username,
+            title = 'Role set',
+            redirect = self.queried_user:url_for('site')
+        })
+    end),
     -- Admin/moderator action: rotate a user's remember_token, which
     -- invalidates every active session for that account on every device.
     -- Use this for suspected account takeover or as a manual "kick" tool.
     force_logout = capture_errors(function (self)
+<<<<<<< HEAD
         assert_min_role(self, 'moderator')
         assert_queried_user_exists(self)
+=======
+        assert_current_user_logged_in(self)
+        assert_queried_user_exists(self)
+        if not self.current_user:can_force_logout(self.queried_user) then
+            yield_error(err.auth)
+        end
+>>>>>>> origin/main
         rotate_token_and_sync_session(self, self.queried_user)
         return jsonResponse({
             title = 'Sessions terminated',
             message = 'All sessions for ' ..
-                self.queried_user.username .. ' have been terminated.',
-            redirect = self.queried_user:url_for('site')
+                self.queried_user.username .. ' have been terminated.'
         })
     end),
     set_teacher = capture_errors(function (self)
