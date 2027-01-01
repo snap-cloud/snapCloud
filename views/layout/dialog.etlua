@@ -71,12 +71,14 @@ Dialog.build = function (options) {
         title = element.querySelector('.modal-title'),
         body = element.querySelector('.modal-body');
 
-    title.id = 'dialog-title-' + (++Dialog.count);
-    // Titles are always plain text, so no caller has to escape one.
+    Dialog.count += 1;
+    title.id = `dialog-title-${Dialog.count}`;
+    // Set as text, so markup in a title (a username, a project name) is shown
+    // as typed and never run. Callers must not escape titles themselves.
     title.textContent = options.title || '';
     element.setAttribute('aria-labelledby', title.id);
     if (options.describe) {
-        body.id = 'dialog-body-' + Dialog.count;
+        body.id = `dialog-body-${Dialog.count}`;
         element.setAttribute('aria-describedby', body.id);
     }
 
