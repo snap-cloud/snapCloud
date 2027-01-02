@@ -718,7 +718,7 @@ ProjectController = {
             end
             project = Projects:find(username, projectname)
         end
-        local message = 'Project ' .. projectname .. ' saved.'
+        local message = 'Project "' .. projectname .. '" saved.'
 
         if (project) then
             local shouldUpdateSharedDate =
