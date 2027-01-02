@@ -374,12 +374,7 @@ ProjectController = {
     set_title = capture_errors(function (self)
         local project = Projects:find({ id = self.params.id })
         assert_can_edit_project(self, project)
-        -- Snap! takes quotation marks out of project names (see
-        -- IDE_Morph.prototype.newSceneName), and does so again when it
-        -- saves: a project given a title with one here would be saved by
-        -- Snap! as a new project under the name without it.
-        local title = util.trim(
-            (tostring(self.params.title or ''):gsub('[\'"]', '')))
+        local title = util.trim(tostring(self.params.title or ''))
         if title == '' then yield_error(err.empty_project_title) end
         if title ~= project.projectname then
             if Projects:find(project.username, title) then
