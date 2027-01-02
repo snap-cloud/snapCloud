@@ -397,7 +397,9 @@ ProjectController = {
         local project = Projects:find({ id = self.params.id })
         assert_can_edit_project(self, project)
         local notes = tostring(self.params.notes or ''):gsub('\r\n', '\n')
-        if notes ~= project.notes then
+        -- No notes in the DB (a project last saved before they were stored
+        -- there) is not the same as empty notes: the XML may have some.
+        if notes ~= (project.notes or '') then
             project:update({
                 notes = notes,
                 lastupdated = db.format_date()
@@ -740,7 +742,9 @@ ProjectController = {
                 lastupdated = query.date_part,
                 thumbnail = disk:retrieve(project.id, 'thumbnail') or
                     disk:generate_thumbnail(project.id),
-                notes = disk:parse_notes(project.id),
+                -- Projects last saved before notes were stored in the DB
+                -- only have them in their XML.
+                notes = project.notes or disk:parse_notes(project.id),
                 delta = 0
             }
         }
