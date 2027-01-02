@@ -681,14 +681,39 @@ ProjectController = {
         -- delta = -2 will fetch the last version before today
         -- Any other value is rejected by disk:version_directory.
 
+        local contents =
+            disk:retrieve(project.id, 'project.xml', self.params.delta)
+        local snapdata_tag = project_xml.snapdata_tag(project.id)
+
         -- Title and notes edited on the site live in the DB, not the file.
-        local contents = project_xml.rewrite_metadata(
-            disk:retrieve(project.id, 'project.xml', self.params.delta),
-            project.projectname,
-            project.notes)
+        -- They are patched into the XML as it is served, for files that get
+        -- downloaded and for versions of Snap! that don't know better, and
+        -- sent as attributes of <snapdata>, which Snap! applies to the
+        -- project it opens. ?raw=true serves the stored file untouched, in
+        -- case the patching ever goes wrong.
+        if self.params.raw ~= 'true' then
+            -- The notes in the DB are those of the current version: a backup
+            -- keeps its own. The title is what Snap! saves the project
+            -- under, so a backup gets the current one too.
+            local notes = nil
+            if (tonumber(self.params.delta) or 0) == 0 then
+                notes = project.notes
+            end
+            local patched, result = pcall(
+                project_xml.rewrite_metadata,
+                contents, project.projectname, notes)
+            if patched then
+                contents = result
+            else
+                ngx.log(ngx.ERR, 'Could not patch the XML of project ' ..
+                    project.id .. ': ' .. tostring(result))
+            end
+            snapdata_tag = project_xml.snapdata_tag(
+                project.id, project.projectname, notes)
+        end
 
         return xmlResponse(
-            '<snapdata remixID="' .. project.id .. '">' ..
+            snapdata_tag ..
                 (contents or '<project></project>') ..
                 (disk:retrieve(
                     project.id, 'media.xml', self.params.delta) or

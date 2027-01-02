@@ -82,4 +82,15 @@ function project_xml.rewrite_metadata(xml, name, notes)
     return xml
 end
 
+-- The opening tag of the <snapdata> wrapper that projects are served in.
+-- Snap! sends remixID back when it saves, and sets the name and notes (each
+-- given when not nil) on the project it opens. Older versions of Snap! only
+-- read remixID.
+function project_xml.snapdata_tag(id, name, notes)
+    local tag = '<snapdata remixID="' .. escape(id) .. '"'
+    if name ~= nil then tag = tag .. ' name="' .. escape(name) .. '"' end
+    if notes ~= nil then tag = tag .. ' notes="' .. escape(notes) .. '"' end
+    return tag .. '>'
+end
+
 return project_xml
