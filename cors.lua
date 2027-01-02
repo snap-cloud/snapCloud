@@ -1,16 +1,13 @@
 -- CORS module
 -- ===========
 --
--- The origins that may call the API from a browser, with the user's cookies.
+-- A list of allowed domains that we support.
 --
 -- Entries are host names. Each one allows exactly the origin https://<host>:
 -- no other scheme, no port, no subdomains. An entry that already has a scheme
 -- (the chrome-extension ones, or an http:// origin added on purpose) is
 -- matched exactly as written. This module returns the resulting set of full
 -- origins, to be looked up with the request's Origin header as is.
---
--- A plain http origin can be forged by anyone on the visitor's network, so
--- think twice before adding one.
 --
 -- Written by Bernat Romagosa and Michael Ball
 --
@@ -29,25 +26,28 @@
 -- GNU Affero General Public License for more details.
 --
 -- You should have received a copy of the GNU Affero General Public License
--- along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-- along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 local domain_allowed = {}
 domain_allowed['snap.berkeley.edu'] = true
--- This domain serves an HTTP only Snap! IDE (see nginx.conf.d/extensions.conf),
--- so it is the one origin allowed over plain http.
+-- This domain serves an HTTP only Snap! IDE
 domain_allowed['http://extensions.snap.berkeley.edu'] = true
 
 -- Aliases for App Server Domains
 -- By Default CORS is not needed on the same domain.
+-- However, we want to allow access on http hosted versions of Snap!.
 domain_allowed['snap-cloud.cs10.org'] = true
+domain_allowed['snapblocks.app'] = true
 -- App Server Staging Domains
-domain_allowed['snap-staging.cs10.org'] = true
 domain_allowed['staging.snap.berkeley.edu'] = true
+domain_allowed['staging.snapblocks.app'] = true
 -- Snap! Mirrors
 -- CONTACT: Snap! Team
 domain_allowed['cs10.org'] = true
+-- 2026: Revisit, EDC mirror is quite old.
 domain_allowed['bjc.edc.org'] = true
-domain_allowed['web.media.mit.edu'] = true
+-- 2026: Brian's mirror is no longer current.
+-- domain_allowed['web.media.mit.edu'] = true
 
 -- ===========================================================
 -- OFFICIALLY ENDORSED 3RD PARTY HOSTS
@@ -60,11 +60,11 @@ domain_allowed['chrome-extension://bdmapaboflkhdmcgdpfooeeeadejodia'] = true
 domain_allowed['chrome-extension://ghipaghphhpfncbokoobcjlapbnceipg'] = true
 
 -- UC Berkeley Sites Things:
--- CONTACT: Michael Ball
-domain_allowed['cbt-dev.berkeley.edu'] = true
+-- CONTACT: Michael Ball <ball@berkeley.edu>
+-- 2026: Revisit, not sure if still in use.
 domain_allowed['bjc.berkeley.edu'] = true
 -- Snap! Research Projects
--- CONTACT: Thomas Price
+-- CONTACT: Thomas Price <twprice@ncsu.edu>
 domain_allowed['isnap.csc.ncsu.edu'] = true
 domain_allowed['eliza.csc.ncsu.edu'] = true
 domain_allowed['arena.csc.ncsu.edu'] = true
@@ -72,14 +72,13 @@ domain_allowed['snapapps.fi.ncsu.edu'] = true
 -- CONTACT Saminur Islam <sislam8@ncsu.edu>, Tiffany Barnes <tmbarnes@ncsu.edu>, Veronica Catete <vmcatete@ncsu.edu>, Ally Limke <anlimke@ncsu.edu>
 domain_allowed['lin-class17.csc.ncsu.edu'] = true
 
--- CONTACT: Ken Khan
+-- CONTACT: Ken Khan <toontalk@gmail.com>
 domain_allowed['ecraft2learn.github.io'] = true
 -- CONTACT:
 domain_allowed['microworld.edc.org'] = true
 
 -- SoundScope Sites
--- CONTACT: Glenn Bull <>
-domain_allowed['soundscope-website-beta.s3.amazonaws.com'] = true
+-- CONTACT: Glenn Bull <gbull@virginia.edu>
 domain_allowed['soundscope-website.web.app'] = true
 domain_allowed['tunescope.org'] = true
 domain_allowed['beta.tunescope.org'] = true
@@ -97,7 +96,7 @@ domain_allowed['tensor-snap.web.app'] = true
 domain_allowed['tensor-snap.firebaseapp.com'] = true
 
 
--- CONTACT: Tony Gordon <>
+-- CONTACT: Tony Gordon <agordon@lwta.net>
 domain_allowed['snap.techlit.org'] = true
 domain_allowed['bjc.techlit.org'] = true
 
@@ -125,5 +124,4 @@ for entry in pairs(domain_allowed) do
         origin_allowed['https://' .. entry] = true
     end
 end
-
 return origin_allowed
