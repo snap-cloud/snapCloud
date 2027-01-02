@@ -899,7 +899,9 @@ ProjectController = {
             yield_error('Could not save project ' ..
                 tostring(self.params.projectname))
         else
-            return okResponse(message)
+            -- Snap! keeps the id, and sends it as the remixID of whatever
+            -- this project is saved as next.
+            return jsonResponse({ message = message, id = project.id })
         end
     end)
 }
