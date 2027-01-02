@@ -24,6 +24,7 @@
 local db = package.loaded.db
 local Model = package.loaded.Model
 local escape = require('lapis.util').escape
+local trim = require('lapis.util').trim
 
 -- Generated schema dump: (do not edit)
 --
@@ -116,8 +117,8 @@ local Collections =  Model:extend('collections', {
     },
     constraints = {
         name = function(self, value)
-            if not value then
-                return 'A name must be present'
+            if not value or trim(value) == '' then
+                return 'Collection names must have at least one character.'
             end
         end
     },
