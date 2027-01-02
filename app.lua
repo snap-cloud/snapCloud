@@ -160,8 +160,10 @@ package.loaded.cached = function (func, options)
         for _, v in ipairs(param_keys) do
             key = key .. '#' .. v .. '=' .. tostring(params[v])
         end
+        -- The host is part of the key because project pages embed absolute
+        -- editor links built from it (Projects:url_for).
         return key .. '@' .. (request.session.locale or 'en') ..
-            '~' .. (request.session.username)
+            '~' .. (request.session.username) .. '^' .. ngx.var.host
     end
 
     local function no_cache (request) return request.params.no_cache ~= true end
