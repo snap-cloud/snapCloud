@@ -92,11 +92,6 @@ err = {
         msg = 'Your user has not had enough activity in this community' ..
             ' and it cannot yet create collections.',
         status = 403 },
-    update_project_fail =
-        { msg = 'Project could not be updated', status = 500 },
-    unparseable_xml =
-        { msg = 'Project file could not be parsed', status = 500 },
-    file_not_found = { msg = 'Project file not found', status = 404 },
     invalid_project_version =
         { msg = 'This project version does not exist', status = 400 },
     mail_body_empty = { msg = 'Missing email body contents', status = 400 },

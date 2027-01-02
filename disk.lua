@@ -266,66 +266,6 @@ function disk:parse_notes (id, delta)
     end
 end
 
-function disk:update_notes (id, notes)
-    self:update_xml(id, function (project)
-        local old_notes = xml.find(project, 'notes')
-        old_notes[1] = notes
-    end)
-end
-
-function disk:update_name(id, name)
-    self:update_xml(id, function (project)
-        project.name = name
-    end)
-end
-
-function disk:update_metadata(id, name, notes)
-    self:update_xml(id, function (project)
-        project.name = name
-        local old_notes = xml.find(project, 'notes')
-        old_notes[1] = notes
-    end)
-end
-
-function disk:update_xml(id, update_function)
-    local dir = self:directory_for_id(id)
-    local project_file = io.open(dir .. '/project.xml', 'r')
-    if (project_file) then
-        local success, message = pcall(
-            function ()
-                local project = xml.load(project_file:read('*all'))
-                project_file:close()
-                self:backup_project(id)
-                update_function(project)
-                project_file = io.open(dir .. '/project.xml', 'w+')
-                project_file:write(xml.dump(project))
-                project_file:close()
-            end)
-        if success then
-            project_file = io.open(dir .. '/project.xml', 'r')
-            local contents = project_file:read('*all')
-            if #contents == 0 then
-                -- File length is zero! File got corrupted somehow.
-                -- Let's recover the previous delta, which was backed up right
-                -- before attempting to update the XML.
-                project_file = io.open(dir .. '/project.xml', 'w+')
-                local backup = self:retrieve(id, 'project.xml', '-1')
-                project_file:write(backup)
-                project_file:close()
-                yield_error(err.update_project_fail)
-            else
-                project_file:close()
-            end
-        else
-            if project_file then project_file:close() end
-            ngx.log(message)
-            yield_error(err.unparseable_xml .. tostring(message))
-        end
-    else
-        yield_error(err.file_not_found)
-    end
-end
-
 function disk:get_version_metadata(id, delta)
     local dir = self:version_directory(id, delta)
     local modified = last_modified(dir .. '/project.xml')
@@ -353,19 +293,6 @@ function disk:backup_project(id)
     local modified = last_modified(dir .. '/project.xml')
     if modified and (os.time() - modified > 43200) then
         copy_project_files(dir, dir .. '/d-2')
-    end
-end
-
-function disk:process_notes (projects)
-    -- Lazy Notes generation
-    for _, project in pairs(projects) do
-        if (project.notes == nil) then
-            local notes = self:parse_notes(project.id)
-            if notes then
-                project:update({ notes = notes })
-                project.notes = notes
-            end
-        end
     end
 end
 
