@@ -22,6 +22,7 @@
 
 local util = package.loaded.util
 local trim = require('lapis.util').trim
+local clean_name = require('lib.util').clean_name
 local validate = package.loaded.validate
 local db = package.loaded.db
 local cached_query = package.loaded.cached_query
@@ -374,7 +375,7 @@ ProjectController = {
     set_title = capture_errors(function (self)
         local project = Projects:find({ id = self.params.id })
         assert_can_edit_project(self, project)
-        local title = util.trim(tostring(self.params.title or ''))
+        local title = clean_name(self.params.title)
         if title == '' then yield_error(err.empty_project_title) end
         if title ~= project.projectname then
             if Projects:find(project.username, title) then

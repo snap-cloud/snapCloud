@@ -24,6 +24,16 @@
 
 local os = require('os')
 local config = package.loaded.config
+local trim = require('lapis.util').trim
+
+-- A project title or collection name as typed: trimmed, and without
+-- quotation marks. Snap! takes them out of project names (see
+-- IDE_Morph.prototype.newSceneName), and does so again when it saves: a
+-- project whose title kept one would be saved by Snap! as a new project
+-- under the name without it. Collections follow the same rule.
+local function clean_name(value)
+    return trim((tostring(value or ''):gsub('[\'"]', '')))
+end
 
 local function capitalize(str)
     return str:gsub("^%l", string.upper)
@@ -156,6 +166,7 @@ end
 
 return {
   capitalize = capitalize,
+  clean_name = clean_name,
   canonical_url = canonical_url,
   domain_name = domain_name,
   escape_html = escape_html,
