@@ -34,6 +34,7 @@ local capture_errors = package.loaded.capture_errors
 
 local validations = require('validation')
 local escape_html = require('lib.util').escape_html
+local trim = require('lapis.util').trim
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
 local order_by_clause = validations.order_by_clause
 
@@ -199,11 +200,11 @@ CollectionController = {
         prevent_tor_access(self)
 
         assert_can_create_collection(self)
-        local collection =
-            Collections:find(self.current_user.id, self.params.name)
+        local name = trim(tostring(self.params.name or ''))
+        local collection = Collections:find(self.current_user.id, name)
         if not collection then
             collection = assert_error(Collections:create({
-                name = self.params.name,
+                name = name,
                 creator_id = self.current_user.id
             }))
         end
@@ -422,11 +423,10 @@ CollectionController = {
         end
         -- assign the creator so we can redirect to the new collection URL
         collection.creator = Users:find({ id = collection.creator_id })
-        if not (collection:update({ name = self.params.new_name })) then
-            return errorResponse(self, 'Collection could not be renamed')
-        else
-            return jsonResponse({ redirect = collection:url_for('site') })
-        end
+        assert_error(collection:update({
+            name = trim(tostring(self.params.new_name or ''))
+        }))
+        return jsonResponse({ redirect = collection:url_for('site') })
     end),
     set_description = capture_errors(function (self)
         local collection = Collections:find({ id = self.params.id })

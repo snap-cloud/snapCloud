@@ -21,6 +21,7 @@
 -- along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 local util = package.loaded.util
+local trim = require('lapis.util').trim
 local validate = package.loaded.validate
 local db = package.loaded.db
 local cached_query = package.loaded.cached_query
@@ -803,13 +804,20 @@ ProjectController = {
             { 'media', exists = true }
         })
 
-        local project =
-            Projects:find(
-                tostring(self.params.username),
-                tostring(self.params.projectname)
-            )
-        local message = 'Project ' .. tostring(self.params.projectname) ..
-            ' saved.'
+        local username = tostring(self.params.username)
+        local projectname = tostring(self.params.projectname)
+        local project = Projects:find(username, projectname)
+        if not project then
+            -- New projects get a trimmed name. Existing ones keep theirs,
+            -- so a save under the name as typed may belong to a project
+            -- that was created trimmed.
+            projectname = trim(projectname)
+            if projectname == '' then
+                yield_error(err.blank_project_name)
+            end
+            project = Projects:find(username, projectname)
+        end
+        local message = 'Project "' .. projectname .. '" saved.'
 
         if (project) then
             local shouldUpdateSharedDate =
@@ -848,17 +856,15 @@ ProjectController = {
                 message = message .. '\n\nYour account is now validated.'
             end
 
-            purge_deleted_project(
-                tostring(self.params.username),
-                tostring(self.params.projectname))
+            purge_deleted_project(username, projectname)
 
             local original_id = remix_original_id(body)
             local likely_class_work = self.current_user:is_student()
-                or is_likely_course_work(self.params.projectname)
+                or is_likely_course_work(projectname)
                 or Projects:is_class_work(original_id)
             Projects:create({
-                projectname = tostring(self.params.projectname),
-                username = tostring(self.params.username),
+                projectname = projectname,
+                username = username,
                 created = db.format_date(),
                 lastupdated = db.format_date(),
                 lastshared = self.params.ispublic and
@@ -870,11 +876,7 @@ ProjectController = {
                 ispublished = self.params.ispublished or false,
                 likely_class_work = likely_class_work,
             }, { on_conflict = 'do_nothing' })
-            project =
-                Projects:find(
-                    tostring(self.params.username),
-                    tostring(self.params.projectname)
-                )
+            project = Projects:find(username, projectname)
 
             -- The original may have been deleted for good since it was
             -- opened; then there is nothing to link to.
@@ -896,8 +898,7 @@ ProjectController = {
 
         if not (disk:retrieve(project.id, 'project.xml')
             and disk:retrieve(project.id, 'media.xml')) then
-            yield_error('Could not save project ' ..
-                tostring(self.params.projectname))
+            yield_error('Could not save project ' .. projectname)
         else
             -- Snap! keeps the id, and sends it as the remixID of whatever
             -- this project is saved as next.

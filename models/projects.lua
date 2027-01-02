@@ -25,6 +25,7 @@ local db = package.loaded.db
 local Model = package.loaded.Model
 
 local escape = require('lapis.util').escape
+local trim = require('lapis.util').trim
 local canonical_url = require('lib.util').canonical_url
 local disk = package.loaded.disk
 
@@ -50,9 +51,8 @@ local ActiveProjects = Model:extend('active_projects', {
     primary_key = {'username', 'projectname'},
     constraints = {
         projectname = function (_self, name)
-            -- TODO: Use a whitespace stripping + normalization function
-            if not name or string.len(name) < 1 then
-                return "Project names must have at least one character."
+            if not name or trim(name) == '' then
+                return 'Project names must have at least one character.'
             end
         end
     },

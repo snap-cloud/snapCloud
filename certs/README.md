@@ -8,7 +8,7 @@ This file documents notes about our SSL configuration.
 
 Let's Encrypt is a free certificate authority. This section describes our setup and the renewals process. We run everything as the `cloud` user to minimize the need for root access.
 
-Snap!Cloud runs on 2 servers right now, with 6 total domains. Those paths are "hard-coded" for simplicity, but should be easy to adapt.
+Snap!Cloud runs on 2 servers right now, each with several hostnames and one certificate per hostname.
 
 ### High Level Setup
 
@@ -20,11 +20,22 @@ Snap!Cloud runs on 2 servers right now, with 6 total domains. Those paths are "h
 
 ```
 mkdir ~/lets-encrypt/
-certbot certonly --webroot -w /home/cloud/snapCloud/html/ -d snap-cloud.cs10.org
---config-dir=lets-encrypt --logs-dir=lets-encrypt --work-dir=lets-encrypt
+cd ~
+certbot certonly --webroot -w /home/cloud/snapCloud/html/ -d NEW.HOSTNAME \
+  --config-dir lets-encrypt --logs-dir lets-encrypt --work-dir lets-encrypt
 ```
 
-After this, certbot will give you the name of the certs it generated. Copy them to the `certs/` folder and update the file paths as necessary.
+### Adding a hostname
+
+Order matters: nginx will not start if a certificate file named in its config is missing.
+
+1. Point the DNS record at the server.
+2. Issue the certificate with the command above. Port 80 answers the challenge for any hostname.
+3. Copy it into `certs/`: `bin/deploy-certs` copies everything in `~/lets-encrypt/live/` and reloads nginx.
+4. Only then deploy the `server` block (`nginx.conf.d/ssl-production.conf` or `ssl-staging.conf`). Add the name to
+   the robots map (`nginx.conf.d/snap-bot-mitigation.conf`) and to `cors.lua`.
+
+Renewal needs nothing extra: `bin/renew-certs` renews every certificate and runs `bin/deploy-certs` when one changes.
 
 ## UC Berkeley Certs
 First, generate a CSR and key using `openssl`. Use the EECS website to request a new cert. (You need an EECS account to do this; at least on Snap<em>!</em> team member should be able to do this.)
