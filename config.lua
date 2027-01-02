@@ -43,6 +43,9 @@ config({'development', 'staging', 'production', 'test'}, {
         application_name = 'snapcloud'
     },
     session_name = 'snapsession',
+    -- Sign session cookies and CSRF tokens with HMAC-SHA256; lapis defaults
+    -- to SHA1. lib/cookies.lua still accepts the old SHA1 cookies for a while.
+    hmac_digest = 'sha256',
 
     -- Exception monitoring: leave empty to avoid forwarding errors.
     sentry_dsn = os.getenv('SENTRY_DSN'),

@@ -64,7 +64,17 @@
     <% if is_users_project or is_moderator or is_admin then %>
     <div class="manage-buttons owner-buttons">
     <% end %>
-    <% if is_users_project or is_moderator then %>
+    <% if remixed_from then %>
+        <% if is_moderator then %>
+        <button class="btn btn-sm btn-outline-secondary unmark-as-remix" type="button"
+            data-bs-toggle="tooltip" title="<%= locale.get('unmark_as_remix_title') %>"
+            data-confirmation-message="<%= locale.get('confirm_unmark_as_remix') %>"
+            data-confirmation-method="delete"
+            data-confirmation-url="/project/<%= project.id %>/mark_as_remix"
+        ><i class="fas fa-fingerprint" aria-hidden="true"></i>
+        <%= locale.get('unmark_as_remix_button') %></button>
+        <% end %>
+    <% elseif is_users_project or is_moderator then %>
         <button class="btn btn-sm btn-outline-secondary mark-as-remix" type="button"
             title="<%= locale.get('mark_as_remix_title') %>"
             onclick="markAsRemix()">
@@ -128,10 +138,10 @@ function setupConfirmationButtons() {
 
 setupConfirmationButtons();
 
-<% if is_users_project or is_moderator then %>
+<% if not remixed_from and (is_users_project or is_moderator) then %>
 function markAsRemix () {
     prompt(
-        '<%= locale.get('mark_as_remix_prompt') %>',
+        <%- util.js_string(locale.get('mark_as_remix_prompt')) %>,
         input => {
             var url = new URL(input);
             cloud.post(
@@ -155,7 +165,8 @@ function confirmDelete () {
         '<%- package.loaded.dialog(
             'confirm_delete',
             { item_name = 'project'}) %>',
-        () => { cloud.delete('/project/<%= project.id %>'); }
+        () => { cloud.delete('/project/<%= project.id %>'); },
+        { done: <%- util.js_string(locale.get('delete_button')) %>, danger: true }
     );
 }
 <% end %>

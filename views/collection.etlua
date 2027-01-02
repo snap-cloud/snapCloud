@@ -37,7 +37,7 @@
             )
         %>
     </div>
-    <div class="col-md 8 col-sm-12 col-12 projects">
+    <div class="col-md-8 col-sm-12 col-12 projects">
         <%
             render(
                 'views.grid',
@@ -59,6 +59,10 @@
                         '/collection/<%= collection.id %>/project/' +
                             project_id
                     );
+                },
+                {
+                    done: <%- util.js_string(locale.get('remove_from_collection_tooltip')) %>,
+                    warning: true
                 }
             );
         };

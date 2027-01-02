@@ -4,8 +4,6 @@
     <% render('views.layout.head') %>
   </head>
   <body>
-    <% render('views.js.dialog') %>
-    <script>new customAlert();</script>
     <% render('views.layout.navigation_bar') %>
     <% if maintenance_mode then %>
       <div class="alert alert-warning text-center rounded-0 mb-0" role="status">
@@ -16,6 +14,7 @@
       <% content_for('inner') %>
     </main>
     <% render('views.layout.footer') %>
+    <% render('views.layout.dialog') %>
     <% render('views.layout.delayed_scripts') %>
   </body>
 </html>

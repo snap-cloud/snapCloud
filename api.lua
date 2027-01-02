@@ -214,6 +214,10 @@ app:match(api_route('users/:username/set_role'), respond_to({
     POST = UserController.set_role
 }))
 
+app:match(api_route('users/:username/make_student'), respond_to({
+    POST = UserController.make_student
+}))
+
 app:match(api_route('users/:username/set_teacher'), respond_to({
     POST = UserController.set_teacher
 }))
@@ -293,6 +297,7 @@ app:match(api_route('project/:id/bookmark/:user_id'), respond_to({
 
 app:match(api_route('project/:id/mark_as_remix'), respond_to({
     POST = ProjectController.mark_as_remix,
+    DELETE = ProjectController.unmark_as_remix
 }))
 
 app:match(api_route('project/:id/share'), respond_to({

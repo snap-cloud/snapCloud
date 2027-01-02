@@ -231,6 +231,10 @@ app:before_filter(function (self)
     end
     ]]--
 
+    -- TEMPORARY, see lib/cookies.lua: accept a cookie signed the old way.
+    -- Before anything reads the session: the language is read just below.
+    cookies.upgrade_old_session(self)
+
     -- Make locale available to all routes and templates
     self.locale = package.loaded.locale
     self.locale.language = self.session.locale or 'en'
@@ -331,7 +335,7 @@ app:before_filter(function (self)
             package.loaded.util.unescape(
                 tostring(self.params.username)):lower()
         self.queried_user =
-            package.loaded.Users:find({ username = self.params.username })
+            package.loaded.Users:find_by_username(self.params.username)
     elseif self.params.user_id and self.params.user_id ~= '' then
         self.queried_user =
             package.loaded.Users:find({ id = self.params.user_id })

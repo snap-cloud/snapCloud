@@ -57,6 +57,10 @@ err = {
     invalid_project_data = {
         msg = 'The project data could not be read',
         status = 400 },
+    invalid_student_creator = {
+        msg = 'A student account must belong to an existing teacher account.',
+        status = 400
+    },
     nonexistent_user =
         { msg = 'No user with this username exists', status = 404 },
     nonexistent_email =
@@ -146,9 +150,9 @@ err = {
 }
 
 -- NOTE: From now on, define local functions, and export them at the bottom of this file.
-local assert_exists = function (resource)
+local assert_exists = function (resource, message)
     if not resource then
-        yield_error(err.generic_not_found)
+        yield_error(message or err.generic_not_found)
     end
     return resource
 end
@@ -202,54 +206,18 @@ assert_admin = function (self, message)
 end
 
 assert_can_set_role = function (self, role)
-    -- TODO use a numeric lookup table like in models >> User >> has_min_role
-    local can_set = {
-        admin = {
-            admin =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            moderator =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            reviewer =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            standard =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true },
-            banned =
-                { admin = true, moderator = true, reviewer = true,
-                    standard = true, banned = true }
-        },
-        moderator = {
-            admin = {}, moderator = {},
-            reviewer =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true },
-            standard =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true },
-            banned =
-                { moderator = true, reviewer = true, standard = true,
-                    banned = true }
-        },
-        reviewer = {
-            admin = {}, moderator = {}, reviewer = {}, banned = {},
-            standard = { reviewer = true, standard = true }
-        },
-        standard =
-            { admin = {}, moderator = {}, reviewer = {}, standard = {},
-                banned = {} },
-        banned =
-            { admin = {}, moderator = {}, reviewer = {}, standard = {},
-                banned = {} }
-    }
-    if not can_set[self.current_user.role][self.queried_user.role][role] then
+    -- The rules live in models >> Users >> assignable_roles, which the user
+    -- admin UI also uses to decide which roles to offer.
+    assert_current_user_logged_in(self)
+    if not self.current_user:can_assign_role(self.queried_user, role) then
         yield_error(err.auth)
     end
 end
 
+-- Compares the session with a request parameter, so it says who is asking,
+-- not who owns the record. For ownership, load the record and ask it.
 users_match = function (self)
+    if not self.current_user then return false end
     return (self.session.username == tostring(self.params.username))
 end
 
@@ -260,7 +228,7 @@ assert_users_match = function (self, message)
     end
 end
 
-assert_user_exists = function (self, message)
+assert_queried_user_exists = function (self, message)
     if not self.queried_user then
         yield_error(message or err.nonexistent_user)
     end
@@ -333,16 +301,11 @@ assert_project_exists = function (self, project)
 end
 
 assert_can_view_project = function (self, project)
-    local proj = self.project or project
-    if (not proj.ispublished and not proj.ispublic
-            and not users_match(self)
-            and not (
-                (self.current_user ~= nil) and self.current_user:isadmin()
-            )
-        )
-    then
+    local proj = project or self.project
+    if not proj or not proj:is_visible_to(self.current_user) then
         yield_error(err.nonexistent_project)
     end
+    return proj
 end
 
 -- Tokens
@@ -353,7 +316,7 @@ check_token = function (self, token, purpose, on_success)
             db.select("date_part('day', now() - ?::timestamp)",
                 token.created)[1]
         if query.date_part < 4 and token.purpose == purpose then
-            local user = Users:find({ username = token.username })
+            local user = Users:find_by_username(token.username)
             -- Do not delete user verification tokens just yet
             if purpose ~= 'verify_user' then token:delete() end
             return on_success(user)
@@ -467,7 +430,7 @@ is_editor = function (self, collection)
 end
 
 assert_collection_exists = function (self)
-    local creator = Users:find({ username = tostring(self.params.username) })
+    local creator = Users:find_by_username(self.params.username)
     if not creator then
         yield_error(err.nonexistent_collection)
     end
@@ -652,7 +615,8 @@ end
 local filter_clause = function (params, allowed_fields)
     local clause = ''
     for key, value in pairs(params) do
-        if key:find('filter_') == 1 then
+        -- filter_order_by is the sort dropdown, handled by order_by_clause.
+        if key:find('filter_') == 1 and key ~= 'filter_order_by' then
             local field = key:sub(8)
             if not allowed_fields[field] then
                 yield_error(err.invalid_filter)
