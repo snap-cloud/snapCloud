@@ -95,11 +95,6 @@ err = {
         msg = 'Your user has not had enough activity in this community' ..
             ' and it cannot yet create collections.',
         status = 403 },
-    update_project_fail =
-        { msg = 'Project could not be updated', status = 500 },
-    unparseable_xml =
-        { msg = 'Project file could not be parsed', status = 500 },
-    file_not_found = { msg = 'Project file not found', status = 404 },
     invalid_project_version =
         { msg = 'This project version does not exist', status = 400 },
     mail_body_empty = { msg = 'Missing email body contents', status = 400 },
@@ -137,6 +132,11 @@ err = {
         { msg = 'Please use the Snap! site, not scripts.', status = 409 },
     invalid_order =
         { msg = 'Invalid sort order.', status = 400 },
+    empty_project_title =
+        { msg = 'Project titles must have at least one character.',
+            status = 400 },
+    project_title_taken =
+        { msg = 'You already have a project with this title.', status = 409 },
     invalid_filter =
         { msg = 'Invalid filter.', status = 400 },
     tor_not_allowed =
@@ -292,6 +292,15 @@ assert_can_delete = function (self, item)
         if (item.creator_id ~= self.current_user.id) then
             assert_min_role(self, 'moderator')
         end
+    end
+end
+
+-- Editing a project's title or notes: its owner, or a moderator.
+assert_can_edit_project = function (self, project)
+    assert_current_user_logged_in(self)
+    assert_project_exists(self, project)
+    if project.username ~= self.current_user.username then
+        assert_min_role(self, 'moderator')
     end
 end
 

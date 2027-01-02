@@ -30,7 +30,6 @@ local yield_error = package.loaded.yield_error
 local capture_errors = package.loaded.capture_errors
 local db = package.loaded.db
 local disk = package.loaded.disk
-local cjson = package.loaded.cjson
 
 local Projects = package.loaded.Projects
 local Remixes = package.loaded.Remixes
@@ -40,6 +39,8 @@ local Bookmarks = package.loaded.Bookmarks
 local Collections = package.loaded.Collections
 local Users = package.loaded.Users
 local validation = package.loaded.validation
+
+local project_xml = require('lib.project_xml')
 
 local is_likely_course_work = validation.is_likely_course_work
 local assert_current_user_logged_in = validation.assert_current_user_logged_in
@@ -72,6 +73,27 @@ local function owner_order(self)
         'lastupdated DESC')
 end
 
+-- Frees a (username, projectname) still held by a soft-deleted project.
+local function purge_deleted_project (username, projectname)
+    local deleted_project = DeletedProjects:find(username, projectname)
+    if not deleted_project then return end
+    db.query(
+        'DELETE FROM Remixes WHERE '..
+            'original_project_id = ? OR remixed_project_id = ?',
+        deleted_project.id,
+        deleted_project.id)
+    db.query(
+        'DELETE FROM Collection_Memberships WHERE ' ..
+            'project_id = ?',
+        deleted_project.id)
+    deleted_project:delete()
+end
+
+local function uncache_explore ()
+    uncache_category('latest')
+    uncache_category('latest#count')
+end
+
 -- Class work: Projects:is_class_work and Projects:set_class_work_tree
 -- hold the flag logic; the controller only parses the request.
 
@@ -79,9 +101,17 @@ end
 -- the remixID attribute of the snapdata it last opened (see ProjectController
 -- .xml) on every save, so it is also present when the owner re-saves their
 -- own project, pointing back at that same project.
+-- Snap! also writes it into the project files it exports and reads it back
+-- from them, so it can be anything: only a whole, positive number counts.
 local function remix_original_id(body)
-    if body.remixID == nil or body.remixID == cjson.null then return nil end
-    return tonumber(body.remixID)
+    local id = type(body.remixID) == 'string' and body.remixID:match('^%d+$')
+        or type(body.remixID) == 'number' and body.remixID
+    id = tonumber(id)
+    -- 2^31 - 1: projects.id is a Postgres integer
+    if not id or id < 1 or id > 2147483647 or id ~= math.floor(id) then
+        return nil
+    end
+    return id
 end
 
 ProjectController = {
@@ -339,6 +369,39 @@ ProjectController = {
         })
         uncache_category('latest')
         uncache_category('latest#count')
+        return okResponse()
+    end),
+    set_title = capture_errors(function (self)
+        local project = Projects:find({ id = self.params.id })
+        assert_can_edit_project(self, project)
+        local title = util.trim(tostring(self.params.title or ''))
+        if title == '' then yield_error(err.empty_project_title) end
+        if title ~= project.projectname then
+            if Projects:find(project.username, title) then
+                yield_error(err.project_title_taken)
+            end
+            purge_deleted_project(project.username, title)
+            project:update({
+                projectname = title,
+                lastupdated = db.format_date()
+            })
+            if project.ispublished then uncache_explore() end
+        end
+        return jsonResponse({ redirect = project:url_for('site') })
+    end),
+    set_notes = capture_errors(function (self)
+        local project = Projects:find({ id = self.params.id })
+        assert_can_edit_project(self, project)
+        local notes = tostring(self.params.notes or ''):gsub('\r\n', '\n')
+        -- No notes in the DB (a project last saved before they were stored
+        -- there) is not the same as empty notes: the XML may have some.
+        if notes ~= (project.notes or '') then
+            project:update({
+                notes = notes,
+                lastupdated = db.format_date()
+            })
+            if project.ispublished then uncache_explore() end
+        end
         return okResponse()
     end),
     -- Reviewer action: (un)flag a project and its whole remix tree
@@ -614,11 +677,40 @@ ProjectController = {
         -- delta = -2 will fetch the last version before today
         -- Any other value is rejected by disk:version_directory.
 
+        local contents =
+            disk:retrieve(project.id, 'project.xml', self.params.delta)
+        local snapdata_tag = project_xml.snapdata_tag(project.id)
+
+        -- Title and notes edited on the site live in the DB, not the file.
+        -- They are patched into the XML as it is served, for files that get
+        -- downloaded and for versions of Snap! that don't know better, and
+        -- sent as attributes of <snapdata>, which Snap! applies to the
+        -- project it opens. ?raw=true serves the stored file untouched, in
+        -- case the patching ever goes wrong.
+        if self.params.raw ~= 'true' then
+            -- The notes in the DB are those of the current version: a backup
+            -- keeps its own. The title is what Snap! saves the project
+            -- under, so a backup gets the current one too.
+            local notes = nil
+            if (tonumber(self.params.delta) or 0) == 0 then
+                notes = project.notes
+            end
+            local patched, result = pcall(
+                project_xml.rewrite_metadata,
+                contents, project.projectname, notes)
+            if patched then
+                contents = result
+            else
+                ngx.log(ngx.ERR, 'Could not patch the XML of project ' ..
+                    project.id .. ': ' .. tostring(result))
+            end
+            snapdata_tag = project_xml.snapdata_tag(
+                project.id, project.projectname, notes)
+        end
+
         return xmlResponse(
-            '<snapdata remixID="' .. project.id .. '">' ..
-                (disk:retrieve(
-                    project.id, 'project.xml', self.params.delta) or
-                        '<project></project>') ..
+            snapdata_tag ..
+                (contents or '<project></project>') ..
                 (disk:retrieve(
                     project.id, 'media.xml', self.params.delta) or
                         '<media></media>') ..
@@ -671,7 +763,9 @@ ProjectController = {
                 lastupdated = query.date_part,
                 thumbnail = disk:retrieve(project.id, 'thumbnail') or
                     disk:generate_thumbnail(project.id),
-                notes = disk:parse_notes(project.id),
+                -- Projects last saved before notes were stored in the DB
+                -- only have them in their XML.
+                notes = project.notes or disk:parse_notes(project.id),
                 delta = 0
             }
         }
@@ -757,24 +851,7 @@ ProjectController = {
                 message = message .. '\n\nYour account is now validated.'
             end
 
-            -- A project flagged as "deleted" with the same name may exist
-            -- in the DB.
-            -- We need to check for that and delete it for real this time
-            local deleted_project = DeletedProjects:find(username, projectname)
-            -- Deleted project may have remixes or be included in a
-            -- collection. Let's take care of this.
-            if deleted_project then
-                db.query(
-                    'DELETE FROM Remixes WHERE '..
-                        'original_project_id = ? OR remixed_project_id = ?',
-                    deleted_project.id,
-                    deleted_project.id)
-                db.query(
-                    'DELETE FROM Collection_Memberships WHERE ' ..
-                        'project_id = ?',
-                    deleted_project.id)
-                deleted_project:delete()
-            end
+            purge_deleted_project(username, projectname)
 
             local original_id = remix_original_id(body)
             local likely_class_work = self.current_user:is_student()
@@ -818,7 +895,9 @@ ProjectController = {
             and disk:retrieve(project.id, 'media.xml')) then
             yield_error('Could not save project ' .. projectname)
         else
-            return okResponse(message)
+            -- Snap! keeps the id, and sends it as the remixID of whatever
+            -- this project is saved as next.
+            return jsonResponse({ message = message, id = project.id })
         end
     end)
 }
