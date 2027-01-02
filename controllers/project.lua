@@ -29,7 +29,6 @@ local yield_error = package.loaded.yield_error
 local capture_errors = package.loaded.capture_errors
 local db = package.loaded.db
 local disk = package.loaded.disk
-local cjson = package.loaded.cjson
 
 local Projects = package.loaded.Projects
 local Remixes = package.loaded.Remixes
@@ -101,9 +100,17 @@ end
 -- the remixID attribute of the snapdata it last opened (see ProjectController
 -- .xml) on every save, so it is also present when the owner re-saves their
 -- own project, pointing back at that same project.
+-- Snap! also writes it into the project files it exports and reads it back
+-- from them, so it can be anything: only a whole, positive number counts.
 local function remix_original_id(body)
-    if body.remixID == nil or body.remixID == cjson.null then return nil end
-    return tonumber(body.remixID)
+    local id = type(body.remixID) == 'string' and body.remixID:match('^%d+$')
+        or type(body.remixID) == 'number' and body.remixID
+    id = tonumber(id)
+    -- 2^31 - 1: projects.id is a Postgres integer
+    if not id or id < 1 or id > 2147483647 or id ~= math.floor(id) then
+        return nil
+    end
+    return id
 end
 
 ProjectController = {
