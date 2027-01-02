@@ -34,7 +34,7 @@ local capture_errors = package.loaded.capture_errors
 
 local validations = require('validation')
 local escape_html = require('lib.util').escape_html
-local trim = require('lapis.util').trim
+local clean_name = require('lib.util').clean_name
 local assert_current_user_logged_in = validations.assert_current_user_logged_in
 local order_by_clause = validations.order_by_clause
 
@@ -200,7 +200,7 @@ CollectionController = {
         prevent_tor_access(self)
 
         assert_can_create_collection(self)
-        local name = trim(tostring(self.params.name or ''))
+        local name = clean_name(self.params.name)
         local collection = Collections:find(self.current_user.id, name)
         if not collection then
             collection = assert_error(Collections:create({
@@ -424,7 +424,7 @@ CollectionController = {
         -- assign the creator so we can redirect to the new collection URL
         collection.creator = Users:find({ id = collection.creator_id })
         assert_error(collection:update({
-            name = trim(tostring(self.params.new_name or ''))
+            name = clean_name(self.params.new_name)
         }))
         return jsonResponse({ redirect = collection:url_for('site') })
     end),
